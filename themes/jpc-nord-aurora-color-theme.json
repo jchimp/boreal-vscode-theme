@@ -121,7 +121,7 @@
     "editorInfo.foreground": "#75beff",
     "editorInfo.background": "#4490BF00",
     "editorInfo.border": "#4490BF00",
-    "editorGutter.background": "#2e3440",
+    "editorGutter.background": "#262931",
     "editorGutter.modifiedBackground": "#5e81ac",
     "editorGutter.addedBackground": "#92be6d",
     "editorGutter.deletedBackground": "#c74653",

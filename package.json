@@ -1,0 +1,42 @@
+{
+  "name": "jpc-nord",
+  "displayName": "JPC Nord",
+  "description": "Nord UI colors paired with VS Code Dark+ syntax highlighting.",
+  "version": "0.1.0",
+  "publisher": "jeremychampion",
+  "author": {
+    "name": "Jeremy Champion"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.50.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "keywords": [
+    "nord",
+    "dark",
+    "dark+",
+    "arctic"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "JPC Nord Aurora",
+        "uiTheme": "vs-dark",
+        "path": "./themes/jpc-nord-aurora-color-theme.json"
+      },
+      {
+        "label": "JPC Nord Aurora Darker",
+        "uiTheme": "vs-dark",
+        "path": "./themes/jpc-nord-aurora-darker-color-theme.json"
+      },
+      {
+        "label": "JPC Nord Wave",
+        "uiTheme": "vs-dark",
+        "path": "./themes/jpc-nord-wave-color-theme.json"
+      }
+    ]
+  }
+}

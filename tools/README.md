@@ -16,6 +16,9 @@ with a side panel to edit every color.
    between them with **Variant**.
 3. Edit colors on the **UI colors**, **Syntax**, and **Semantic** tabs. Click a tab or a file in
    the preview to change the sample language.
+   To find the key for a part of the preview, click **Inspect** (or hold **Alt**) and hover it.
+   A label shows the theme keys that color it. For code, it shows the TextMate scopes and the
+   syntax rule that sets the color. Click to pin the label, then click a key to edit it.
 4. Click **Export <file>** for each file you changed. Edge and Chrome open a Save dialog, so you
    can save over the file in `themes/` or save under a new name. Other browsers download the file.
 

@@ -266,6 +266,37 @@
   .rst:not(:disabled):hover { border-color: var(--ctl-line); color: var(--ctl-fg); }
   .rst:disabled { opacity: .25; cursor: default; }
   .fontform { display: grid; gap: 10px; padding: 8px 12px; }
+
+  /* ---------- Inspector (fixed neutral style, not themed) ---------- */
+  .btn[aria-pressed="true"] { background: #2f4f7a; border-color: #3d6396; }
+  body.inspecting #win, body.inspecting #win * { cursor: crosshair !important; }
+  #insBox { position: fixed; z-index: 100; pointer-events: none; outline: 1px solid #e5c07b;
+    outline-offset: -1px; background: #e5c07b1f; }
+  #insTip { position: fixed; z-index: 101; max-width: 440px; padding: 6px 0; border-radius: 6px;
+    pointer-events: none; background: var(--ctl-bg); border: 1px solid #3a3e46;
+    box-shadow: 0 6px 20px #000a; font-size: 12px; }
+  #insTip.pinned { pointer-events: auto; border-color: var(--ctl-accent); }
+  #insBox[hidden], #insTip[hidden] { display: none; }
+  .ins-sec + .ins-sec { border-top: 1px solid var(--ctl-line); margin-top: 4px; padding-top: 4px; }
+  .ins-h { padding: 2px 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ins-h small { font-weight: 400; color: var(--ctl-dim); }
+  .ins-k { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 10px; border: 0;
+    background: none; text-align: left; cursor: pointer; }
+  #insTip.pinned .ins-k:hover { background: #262a31; }
+  .ins-sw { position: relative; width: 12px; height: 12px; flex: none; overflow: hidden; border-radius: 2px;
+    border: 1px solid #555; background: repeating-conic-gradient(#777 0 25%, #bbb 0 50%) 0 0 / 6px 6px; }
+  .ins-sw i { position: absolute; inset: 0; }
+  .ins-key { font: 12px Consolas, monospace; white-space: nowrap; }
+  .ins-hex { margin-right: auto; font: 11px Consolas, monospace; color: var(--ctl-dim); }
+  .ins-tag { font-size: 10px; padding: 0 5px; border-radius: 3px; background: #2a2d33; color: var(--ctl-dim);
+    white-space: nowrap; }
+  .ins-tag.def { color: var(--ctl-warn); }
+  .ins-sc { padding: 1px 10px 1px 28px; font: 11px Consolas, monospace; color: var(--ctl-dim);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ins-sc.hit { color: var(--ctl-fg); }
+  .ins-foot { padding: 4px 10px 0; font-size: 11px; color: var(--ctl-dim); }
+  .row.flash { animation: rowflash 1.4s ease-out; }
+  @keyframes rowflash { from { background: #3d6396; } }
 </style>
 </head>
 <body>
@@ -343,6 +374,8 @@
       <div class="bar">
         <button class="btn primary" id="btnLoad">Load theme files…</button>
         <button class="btn" id="btnResetAll" disabled>Reset all edits</button>
+        <button class="btn" id="btnInspect" aria-pressed="false"
+          title="Hover the preview to see which theme keys color each part. Click to pin, then click a key to edit it. Hold Alt for a quick look.">Inspect</button>
       </div>
       <input type="file" id="fileIn" multiple accept=".json,.jsonc,application/json" hidden>
       <label class="fld">Variant <select id="selVariant" disabled></select></label>
@@ -360,6 +393,8 @@
     <div id="list"></div>
   </aside>
 </div>
+<div id="insBox" hidden></div>
+<div id="insTip" hidden></div>
 
 <!-- Sample code. Kept in text/plain blocks so backticks and ${...} need no escaping. -->
 <script type="text/plain" id="code-py">
@@ -890,6 +925,7 @@ async function renderOnce() {
 
   // Bracket pair colors: VS Code skips brackets in strings and comments.
   let depth = 0;
+  const info = [];
   const textRows = tok.map((toks) => {
     let html = '';
     for (const t of toks) {
@@ -900,8 +936,9 @@ async function renderOnce() {
       const pieces = t.explanation?.length ? t.explanation : [{ content: t.content, scopes: [] }];
       for (const p of pieces) {
         const skip = p.scopes.some((s) => /^(string|comment)\b/.test(s.scopeName));
+        const ti = info.push(tokenInfo(p, t)) - 1;
         let buf = '';
-        const flush = () => { if (buf) { html += `<span style="${style}">${esc(buf)}</span>`; buf = ''; } };
+        const flush = () => { if (buf) { html += `<span data-t="${ti}" style="${style}">${esc(buf)}</span>`; buf = ''; } };
         for (const ch of p.content) {
           const open = BR_OPEN.includes(ch), close = BR_CLOSE.includes(ch);
           if (skip || (!open && !close)) { buf += ch; continue; }
@@ -987,6 +1024,24 @@ async function renderOnce() {
   $('#lyText').innerHTML = textRows.join('');
   $('#lyOver').innerHTML = over.join('');
   $('#edNote').textContent = hl ? '' : 'Plain text: the syntax engine is not loaded.';
+  tokInfo = info;
+  insRefresh();
+}
+
+// What the inspector shows for one token piece. The rule that sets the color is the matching
+// rule with a foreground on the deepest scope, which is how TextMate resolves it.
+let tokInfo = [];
+function tokenInfo(piece, token) {
+  const scopes = piece.scopes.map((s) => s.scopeName);
+  let rule = null, hit = -1;
+  for (let k = piece.scopes.length - 1; k >= 0 && !rule; k--) {
+    const ms = (piece.scopes[k].themeMatches || []).filter((m) => m.settings?.foreground);
+    if (ms.length) { rule = ms[ms.length - 1]; hit = k; }
+  }
+  return {
+    scopes, hit, color: token.color,
+    rule: rule ? rule.name || scopesOf(rule)[0] : null,
+  };
 }
 
 // ---------------- Control panel ----------------
@@ -1275,6 +1330,7 @@ function colorRow(o) {
 
 function onUiChange(key) {
   applyCss();
+  insRefresh();
   // Shiki uses editor.foreground/background as the default token colors.
   if (key === 'editor.foreground' || key === 'editor.background') scheduleEditor();
   renderExports();
@@ -1320,6 +1376,223 @@ async function exportDoc(doc) {
   }
   renderMsgs(); renderExports();
 }
+
+// ---------------- Inspector ----------------
+
+// Keys are read from this page's stylesheet, so there is no second key map to keep in sync
+// with the CSS. Most specific selectors first: the first match names the part.
+const AREAS = [
+  ['.ab .bdg', 'Activity bar badge'], ['.ab', 'Activity bar item'], ['.activitybar', 'Activity bar'],
+  ['.sb-title', 'Side bar title'], ['.sb-head', 'Side bar section header'], ['.tr .ig', 'Tree indent guide'],
+  ['.fi', 'File icon'], ['.tr.sel', 'Explorer row (selected)'], ['.tr', 'Explorer row'],
+  ['.sidebar', 'Side bar'], ['.tab.on', 'Editor tab (active)'], ['.tab', 'Editor tab (inactive)'],
+  ['.tabs', 'Editor tab strip'], ['.crumbs', 'Breadcrumbs'], ['.findw .opt', 'Find option toggle'],
+  ['.findw .inp', 'Find input box'], ['.findw', 'Find widget'], ['.vscroll .sl', 'Scrollbar slider'],
+  ['.vscroll', 'Overview ruler'], ['.gd.add', 'Gutter: added line'], ['.gd.mod', 'Gutter: modified line'],
+  ['.gl.cur .n', 'Line number (cursor line)'], ['.gl .n', 'Line number'], ['.gutter', 'Editor gutter'],
+  ['.d-line', 'Cursor line highlight'], ['.d-selhl', 'Selection highlight (other matches)'],
+  ['.d-sel', 'Selection'], ['.d-fmh', 'Find match (other)'], ['.d-fm', 'Find match (current)'],
+  ['.d-ig.on', 'Indent guide (active)'], ['.d-ig', 'Indent guide'], ['.d-cur', 'Cursor'],
+  ['.d-sq.err', 'Error squiggle'], ['.d-sq.warn', 'Warning squiggle'], ['.br', 'Bracket pair color'],
+  ['.editor', 'Editor'], ['.pbdg', 'Panel badge'], ['.ptab', 'Panel tab'], ['.term', 'Terminal'],
+  ['.panel', 'Panel'], ['.si.remote', 'Status bar remote item'], ['.si', 'Status bar item'],
+  ['.statusbar', 'Status bar'], ['.titlebar', 'Title bar'], ['#win', 'Window'],
+];
+const PROP_ORDER = ['background', 'color'];
+const STATE_ORDER = ['', 'hover', '::before', '::after', 'inherited', 'behind'];
+
+let insRules = null;
+function inspectRules() {
+  if (insRules) return insRules;
+  insRules = [];
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; } // cross-origin sheets cannot be read
+    for (const r of rules) {
+      if (!(r instanceof CSSStyleRule)) continue;
+      // cssText, not per-property reads: a shorthand with var() leaves its longhands empty.
+      const decls = [];
+      for (const d of r.style.cssText.split(';')) {
+        const i = d.indexOf(':');
+        if (i < 0) continue;
+        const keys = [...d.slice(i + 1).matchAll(/var\(--k-(\w+)/g)].map((m) => m[1].replace(/_/g, '.'));
+        if (keys.length) decls.push({ prop: d.slice(0, i).trim(), keys });
+      }
+      if (!decls.length) continue;
+      for (const part of r.selectorText.split(',')) {
+        const pseudo = /::(before|after)/.exec(part);
+        const state = pseudo ? '::' + pseudo[1] : /:hover/.test(part) ? 'hover' : '';
+        const sel = part.replace(/::(before|after)/, '').replace(/:hover/g, '').trim();
+        insRules.push({ sel, state, decls });
+      }
+    }
+  }
+  return insRules;
+}
+
+// Theme-key declarations that apply to el. When two rules set the same property in the same
+// state, the later one wins: this sheet puts overrides (.tab.on) after the base rule (.tab).
+function entriesFor(el) {
+  const by = new Map();
+  for (const r of inspectRules()) {
+    let ok = false;
+    try { ok = el.matches(r.sel); } catch { /* selector the browser rejects */ }
+    if (ok) for (const d of r.decls) by.set(`${d.prop}|${r.state}`, { ...d, state: r.state });
+  }
+  const rank = (e) => STATE_ORDER.indexOf(e.state) * 10 +
+    (PROP_ORDER.includes(e.prop) ? PROP_ORDER.indexOf(e.prop) : PROP_ORDER.length);
+  return [...by.values()].sort((a, b) => rank(a) - rank(b));
+}
+
+// Nearest ancestor value for a property el does not set itself.
+function fromAncestor(el, test, state) {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    // A hovered parent (an Explorer row) shows its hover color, not its base color.
+    const ents = entriesFor(p).filter((x) => test(x.prop));
+    const e = (p.matches(':hover') && ents.find((x) => x.state === 'hover')) || ents.find((x) => !x.state);
+    if (e) return { ...e, state };
+    if (p.id === 'win') break;
+  }
+  return null;
+}
+
+function areaName(el) {
+  for (const [s, n] of AREAS) if (el.matches(s)) return n;
+  for (const [s, n] of AREAS) if (el.closest(s)) return n;
+  return 'Element';
+}
+
+function keyRow(key, tag) {
+  const v = getColor(key);
+  const src = key in S.eff ? '' : v ? 'default' : 'not set';
+  return `<button class="ins-k" data-key="${esc(key)}"><span class="ins-sw"><i style="background:${esc(v || 'transparent')}"></i></span>` +
+    `<span class="ins-key">${esc(key)}</span><span class="ins-hex">${esc(v || '')}</span>` +
+    `<span class="ins-tag">${esc(tag)}</span>${src ? `<span class="ins-tag def">${src}</span>` : ''}</button>`;
+}
+
+const PROP_LABEL = { color: 'text', background: 'background', 'background-color': 'background' };
+const isBg = (p) => p === 'background' || p === 'background-color';
+
+function sectionHtml(el, last) {
+  if (el.dataset.t !== undefined) {
+    const t = tokInfo[el.dataset.t];
+    if (!t) return '';
+    const txt = el.textContent.length > 28 ? el.textContent.slice(0, 27) + '…' : el.textContent;
+    const scopes = t.scopes.map((s, i) => `<div class="ins-sc${i === t.hit ? ' hit' : ''}">${i === t.hit ? '▸ ' : ''}${esc(s)}</div>`)
+      .reverse().slice(0, 8).join('');
+    const row = t.rule
+      ? `<button class="ins-k" data-rule="${esc(t.rule)}"><span class="ins-sw"><i style="background:${esc(t.color || 'transparent')}"></i></span>` +
+        `<span class="ins-key">${esc(t.rule)}</span><span class="ins-hex">${esc(t.color || '')}</span><span class="ins-tag">syntax rule</span></button>`
+      : keyRow('editor.foreground', 'text · no rule matches');
+    return `<div class="ins-sec"><div class="ins-h">Syntax token <small>"${esc(txt)}"</small></div>${row}${scopes}</div>`;
+  }
+  const ents = entriesFor(el);
+  // The last section is the part under the pointer. Add what it inherits or sits on, since
+  // that is the color you see there.
+  if (last) {
+    if (!ents.some((e) => e.prop === 'color' && !e.state)) {
+      const c = fromAncestor(el, (p) => p === 'color', 'inherited'); if (c) ents.push(c);
+    }
+    if (!ents.some((e) => isBg(e.prop) && !e.state)) {
+      const b = fromAncestor(el, isBg, 'behind'); if (b) ents.push(b);
+    }
+  }
+  const rows = ents.flatMap((e) => e.keys.map((k) =>
+    keyRow(k, [PROP_LABEL[e.prop] || e.prop, e.state].filter(Boolean).join(' · ')))).join('');
+  return `<div class="ins-sec"><div class="ins-h">${esc(areaName(el))}</div>${rows}</div>`;
+}
+
+const ins = { btn: false, alt: false, pinned: false, mx: 0, my: 0, x: 0, y: 0 };
+const insLive = () => ins.btn || ins.alt;
+
+function insHide() {
+  ins.pinned = false;
+  $('#insTip').classList.remove('pinned');
+  $('#insTip').hidden = $('#insBox').hidden = true;
+}
+
+function insMode() {
+  document.body.classList.toggle('inspecting', insLive());
+  $('#btnInspect').setAttribute('aria-pressed', String(ins.btn));
+  if (!insLive() && !ins.pinned) insHide();
+}
+
+// Editor decorations sit on top of or under the text, so everything stacked at the point is
+// listed down to the first structural part (a tab, the side bar, the editor).
+function insShow(x, y) {
+  const win = $('#win'), tip = $('#insTip'), box = $('#insBox');
+  ins.x = x; ins.y = y;
+  const secs = [];
+  if (!win.hidden) {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (!win.contains(el)) continue;
+      const layer = el.matches('.d, [data-t], .br');
+      if (!layer && !entriesFor(el).length) continue;
+      secs.push(el);
+      if (!layer) break;
+    }
+  }
+  if (!secs.length) { tip.hidden = box.hidden = true; return; }
+  const foot = ins.pinned ? 'Click a key to edit it. Esc closes.' : 'Click to pin, then click a key to edit it.';
+  tip.innerHTML = secs.map((el, i) => sectionHtml(el, i === secs.length - 1)).join('') +
+    `<div class="ins-foot">${foot}</div>`;
+  tip.classList.toggle('pinned', ins.pinned);
+  const r = secs[0].getBoundingClientRect();
+  Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  box.hidden = tip.hidden = false;
+  const t = tip.getBoundingClientRect();
+  let left = x + 16, top = y + 18;
+  if (left + t.width > innerWidth - 8) left = Math.max(8, x - t.width - 16);
+  if (top + t.height > innerHeight - 8) top = Math.max(8, innerHeight - t.height - 8);
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+
+// Redraw after a color edit or an editor render so the values shown stay current.
+function insRefresh() { if (!$('#insTip').hidden) insShow(ins.x, ins.y); }
+
+function jumpTo(tab, filter, exact) {
+  setTab(tab);
+  S.filter = filter; $('#inFilter').value = filter;
+  renderList();
+  const row = [...$('#list').querySelectorAll('.row')].find((r) => {
+    const k = r.querySelector('.rkey').textContent;
+    // Syntax rows without a name read "scope  +N" when the rule has more scopes.
+    return k === filter || (!exact && k.startsWith(filter + '  +'));
+  });
+  if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); }
+}
+
+$('#btnInspect').onclick = () => { ins.btn = !ins.btn; if (!ins.btn) ins.pinned = false; insMode(); };
+window.addEventListener('mousemove', (e) => {
+  ins.mx = e.clientX; ins.my = e.clientY;
+  if (insLive() && !ins.pinned) insShow(e.clientX, e.clientY);
+});
+// Capture phase, so a pinning click does not also switch tabs or files in the preview.
+$('#win').addEventListener('click', (e) => {
+  if (!insLive() && !ins.pinned) return;
+  e.preventDefault(); e.stopPropagation();
+  ins.pinned = true;
+  insShow(e.clientX, e.clientY);
+  if ($('#insTip').hidden) ins.pinned = false;
+}, true);
+$('#insTip').addEventListener('click', (e) => {
+  const b = e.target.closest('.ins-k');
+  if (b?.dataset.key) jumpTo('ui', b.dataset.key, true);
+  else if (b?.dataset.rule) jumpTo('syntax', b.dataset.rule, false);
+});
+$('#stage').addEventListener('click', (e) => { if (ins.pinned && !e.target.closest('#win')) { insHide(); insMode(); } });
+$('#stage').addEventListener('scroll', () => { insHide(); insMode(); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && ins.pinned) {
+    insHide();
+    if (insLive()) insShow(ins.mx, ins.my);
+  } else if (e.key === 'Alt') {
+    e.preventDefault(); // stops Firefox from opening its menu bar
+    if (!e.repeat) { ins.alt = true; insMode(); if (!ins.pinned) insShow(ins.mx, ins.my); }
+  }
+});
+window.addEventListener('keyup', (e) => { if (e.key === 'Alt') { e.preventDefault(); ins.alt = false; insMode(); } });
+window.addEventListener('blur', () => { ins.alt = false; insMode(); });
 
 // ---------------- Events ----------------
 

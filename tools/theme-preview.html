@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JPC Nord Theme Preview</title>
+<style>
+  :root {
+    --ctl-bg: #17181b;
+    --ctl-bg2: #1f2125;
+    --ctl-line: #2c2f35;
+    --ctl-fg: #d6d8dc;
+    --ctl-dim: #8b9099;
+    --ctl-accent: #6c9bd2;
+    --ctl-err: #e06c75;
+    --ctl-warn: #d9b45a;
+    --ui-font: "Segoe WPC", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #0e0f11; color: var(--ctl-fg); font: 13px/1.4 var(--ui-font); }
+  button, input, select { font: inherit; color: inherit; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 410px; height: 100vh; }
+
+  /* ---------- Stage + empty state ---------- */
+  #stage { position: relative; padding: 14px; min-width: 0; min-height: 0; overflow: auto; }
+  #empty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--ctl-dim); }
+  #empty[hidden] { display: none; }
+  #empty .card { max-width: 460px; padding: 28px; border: 1px dashed var(--ctl-line); border-radius: 10px; }
+  #empty h1 { margin: 0 0 8px; font-size: 18px; color: var(--ctl-fg); font-weight: 600; }
+  #empty code { color: var(--ctl-fg); }
+  body.dragging #stage::after {
+    content: "Drop theme files to load them"; position: absolute; inset: 14px; display: grid;
+    place-items: center; border: 2px dashed var(--ctl-accent); border-radius: 10px;
+    background: #0e0f11cc; color: var(--ctl-fg); font-size: 16px; z-index: 50;
+  }
+
+  /* ---------- Mock VS Code window (all colors come from --k-* theme variables) ---------- */
+  #win {
+    height: 100%; min-width: 980px; min-height: 620px; display: grid;
+    grid-template-rows: 30px minmax(0, 1fr) 22px; overflow: hidden; border-radius: 8px;
+    box-shadow: 0 8px 30px #0008; font: 13px var(--ui-font);
+    color: var(--k-foreground); background: var(--k-editor_background);
+  }
+  #win[hidden] { display: none; }
+  #win svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round; }
+
+  .titlebar { position: relative; display: flex; align-items: center; gap: 2px; padding: 0 8px;
+    background: var(--k-titleBar_activeBackground); color: var(--k-titleBar_activeForeground);
+    border-bottom: 1px solid var(--k-titleBar_border); font-size: 12px; }
+  .titlebar .mi { padding: 2px 7px; border-radius: 4px; }
+  .titlebar .wt { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+  .wbody { display: grid; grid-template-columns: 48px 250px minmax(0, 1fr); min-height: 0; }
+
+  .activitybar { display: flex; flex-direction: column; background: var(--k-activityBar_background);
+    border-right: 1px solid var(--k-activityBar_border); }
+  .ab { position: relative; height: 48px; display: grid; place-items: center;
+    color: var(--k-activityBar_inactiveForeground); }
+  .ab.on { color: var(--k-activityBar_foreground); background: var(--k-activityBar_activeBackground); }
+  .ab.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+    background: var(--k-activityBar_activeBorder); }
+  .ab .bdg { position: absolute; right: 7px; bottom: 7px; min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 8px; display: grid; place-items: center; font-size: 9px; font-weight: 600;
+    background: var(--k-activityBarBadge_background); color: var(--k-activityBarBadge_foreground); }
+  .ab-spacer { flex: 1; }
+
+  .sidebar { display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    background: var(--k-sideBar_background); color: var(--k-sideBar_foreground);
+    border-right: 1px solid var(--k-sideBar_border); }
+  .sb-title { height: 35px; flex: none; display: flex; align-items: center; padding: 0 20px;
+    font-size: 11px; letter-spacing: .04em; color: var(--k-sideBarTitle_foreground); }
+  .sb-head { height: 22px; flex: none; display: flex; align-items: center; gap: 2px; font-size: 11px;
+    font-weight: 700; background: var(--k-sideBarSectionHeader_background);
+    color: var(--k-sideBarSectionHeader_foreground);
+    border-top: 1px solid var(--k-sideBarSectionHeader_border); }
+  .sb-head svg, .tw svg { width: 16px !important; height: 16px !important; }
+  .tree { flex: 1; overflow: hidden; }
+  .tr { position: relative; height: 22px; display: flex; align-items: center; gap: 4px;
+    padding-right: 10px; white-space: nowrap; cursor: pointer; }
+  .tr:hover { background: var(--k-list_hoverBackground); color: var(--k-list_hoverForeground, currentColor); }
+  .tr.sel { background: var(--k-list_activeSelectionBackground);
+    color: var(--k-list_activeSelectionForeground, currentColor);
+    outline: 1px solid var(--k-list_focusOutline); outline-offset: -1px; }
+  .tr .ig { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--k-tree_indentGuidesStroke); }
+  .tw { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+  .fi { width: 16px; height: 16px; flex: none; color: var(--k-icon_foreground); }
+  .fi svg { width: 16px !important; height: 16px !important; stroke-width: 1.2 !important; }
+  .tr .lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .tr .gb { font-size: 12px; }
+  .g-M { color: var(--k-gitDecoration_modifiedResourceForeground); }
+  .g-A { color: var(--k-gitDecoration_addedResourceForeground); }
+  .g-U { color: var(--k-gitDecoration_untrackedResourceForeground); }
+  .g-I { color: var(--k-gitDecoration_ignoredResourceForeground); }
+
+  .main { display: grid; grid-template-rows: 35px 22px minmax(0, 1fr) 220px; min-width: 0; min-height: 0; }
+  .tabs { display: flex; overflow: hidden; background: var(--k-editorGroupHeader_tabsBackground);
+    box-shadow: inset 0 -1px 0 var(--k-editorGroupHeader_tabsBorder); }
+  .tab { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px;
+    white-space: nowrap; cursor: pointer; background: var(--k-tab_inactiveBackground);
+    color: var(--k-tab_inactiveForeground); border-right: 1px solid var(--k-tab_border); }
+  .tab:not(.on):hover { background: var(--k-tab_hoverBackground); color: var(--k-tab_hoverForeground); }
+  .tab.on { background: var(--k-tab_activeBackground); color: var(--k-tab_activeForeground); }
+  .tab.on::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+    background: var(--k-tab_activeBorderTop); }
+  .tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+    background: var(--k-tab_activeBorder); }
+  .tab .x { width: 18px; text-align: center; opacity: 0; }
+  .tab.on .x { opacity: 1; }
+
+  .crumbs { display: flex; align-items: center; gap: 4px; padding: 0 12px; font-size: 12.5px;
+    white-space: nowrap; overflow: hidden; background: var(--k-breadcrumb_background);
+    color: var(--k-breadcrumb_foreground); }
+  .crumbs .sep { opacity: .7; }
+  .crumbs .last { color: var(--k-breadcrumb_focusForeground); }
+
+  .editor { position: relative; display: flex; min-height: 0; overflow: hidden;
+    background: var(--k-editor_background); color: var(--k-editor_foreground);
+    font-family: var(--ed-font); font-size: var(--ed-size); line-height: var(--ed-lh); }
+  .gutter { flex: none; background: var(--k-editorGutter_background);
+    color: var(--k-editorLineNumber_foreground); }
+  .gl { height: var(--ed-lh); display: flex; }
+  .gl .gd { width: 3px; margin-left: 5px; }
+  .gd.add { background: var(--k-editorGutter_addedBackground); }
+  .gd.mod { background: var(--k-editorGutter_modifiedBackground); }
+  .gl .n { text-align: right; padding-left: 6px; }
+  .gl.cur .n { color: var(--k-editorLineNumber_activeForeground); }
+  .gl .fold { width: 24px; }
+  .code { position: relative; flex: 1; min-width: 0; }
+  .layer { position: absolute; left: 0; top: 0; right: 0; }
+  .tl { height: var(--ed-lh); white-space: pre; }
+  .d { position: absolute; height: var(--ed-lh); }
+  .d-line { left: 0; right: 0; background: var(--k-editor_lineHighlightBackground);
+    border: 2px solid var(--k-editor_lineHighlightBorder); }
+  .d-sel { background: var(--k-editor_selectionBackground); border-radius: 3px; }
+  .d-selhl { background: var(--k-editor_selectionHighlightBackground);
+    outline: 1px solid var(--k-editor_selectionHighlightBorder); outline-offset: -1px; }
+  .d-fm { background: var(--k-editor_findMatchBackground);
+    outline: 1px solid var(--k-editor_findMatchBorder); outline-offset: -1px; }
+  .d-fmh { background: var(--k-editor_findMatchHighlightBackground);
+    outline: 1px solid var(--k-editor_findMatchHighlightBorder); outline-offset: -1px; }
+  .d-ig { width: 1px; background: var(--k-editorIndentGuide_background1); }
+  .d-ig.on { background: var(--k-editorIndentGuide_activeBackground1); }
+  .d-cur { width: 2px; background: var(--k-editorCursor_foreground); }
+  .d-sq { color: transparent; white-space: pre; text-decoration-line: underline;
+    text-decoration-style: wavy; text-decoration-skip-ink: none; text-underline-offset: 3px; }
+  .d-sq.err { text-decoration-color: var(--k-editorError_foreground); }
+  .d-sq.warn { text-decoration-color: var(--k-editorWarning_foreground); }
+  .br.b1 { color: var(--k-editorBracketHighlight_foreground1); }
+  .br.b2 { color: var(--k-editorBracketHighlight_foreground2); }
+  .br.b3 { color: var(--k-editorBracketHighlight_foreground3); }
+  .vscroll { position: absolute; top: 0; right: 0; bottom: 0; width: 14px;
+    box-shadow: inset 1px 0 0 var(--k-editorOverviewRuler_border); }
+  .vscroll .sl { position: absolute; left: 0; right: 0; top: 0; height: 38%;
+    background: var(--k-scrollbarSlider_background); }
+  .ed-note { position: absolute; left: 12px; bottom: 8px; font: 12px var(--ui-font); opacity: .8; }
+
+  .findw { position: absolute; top: 0; right: 28px; z-index: 3; display: flex; align-items: center;
+    gap: 6px; padding: 5px 8px; font: 13px var(--ui-font); background: var(--k-editorWidget_background);
+    color: var(--k-editorWidget_foreground); border: 1px solid var(--k-editorWidget_border);
+    border-top: none; border-radius: 0 0 4px 4px; box-shadow: 0 0 8px 2px var(--k-widget_shadow); }
+  .findw .inp { display: flex; align-items: center; gap: 2px; width: 230px; height: 24px; padding: 0 3px 0 5px;
+    background: var(--k-input_background); color: var(--k-input_foreground);
+    border: 1px solid var(--k-focusBorder); border-radius: 2px; }
+  .findw .q { flex: 1; overflow: hidden; white-space: nowrap; }
+  .findw .opt { padding: 0 3px; font-size: 11px; border: 1px solid transparent; border-radius: 3px; }
+  .findw .opt.on { border-color: var(--k-inputOption_activeBorder);
+    background: var(--k-inputOption_activeBackground); color: var(--k-inputOption_activeForeground); }
+  .findw .cnt { font-size: 12px; min-width: 52px; }
+
+  .panel { display: flex; flex-direction: column; min-height: 0; background: var(--k-panel_background);
+    border-top: 1px solid var(--k-panel_border); }
+  .ptabs { height: 35px; flex: none; display: flex; align-items: stretch; padding: 0 8px; font-size: 11px;
+    letter-spacing: .04em; }
+  .ptab { position: relative; display: flex; align-items: center; gap: 5px; padding: 0 10px;
+    color: var(--k-panelTitle_inactiveForeground); }
+  .ptab.on { color: var(--k-panelTitle_activeForeground); }
+  .ptab.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 5px; height: 1px;
+    background: var(--k-panelTitle_activeBorder); }
+  .pbdg { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center;
+    font-size: 9px; background: var(--k-badge_background); color: var(--k-badge_foreground); }
+  .term { flex: 1; overflow: hidden; padding: 2px 20px; white-space: pre; line-height: 1.3;
+    font-family: var(--ed-font); font-size: var(--ed-size);
+    background: var(--k-terminal_background); color: var(--k-terminal_foreground); }
+  .t0 { color: var(--k-terminal_ansiBlack); } .t1 { color: var(--k-terminal_ansiRed); }
+  .t2 { color: var(--k-terminal_ansiGreen); } .t3 { color: var(--k-terminal_ansiYellow); }
+  .t4 { color: var(--k-terminal_ansiBlue); } .t5 { color: var(--k-terminal_ansiMagenta); }
+  .t6 { color: var(--k-terminal_ansiCyan); } .t7 { color: var(--k-terminal_ansiWhite); }
+  .t8 { color: var(--k-terminal_ansiBrightBlack); } .t9 { color: var(--k-terminal_ansiBrightRed); }
+  .t10 { color: var(--k-terminal_ansiBrightGreen); } .t11 { color: var(--k-terminal_ansiBrightYellow); }
+  .t12 { color: var(--k-terminal_ansiBrightBlue); } .t13 { color: var(--k-terminal_ansiBrightMagenta); }
+  .t14 { color: var(--k-terminal_ansiBrightCyan); } .t15 { color: var(--k-terminal_ansiBrightWhite); }
+  .tcur { background: var(--k-terminalCursor_foreground); }
+
+  .statusbar { display: flex; align-items: stretch; font-size: 12px; white-space: nowrap; overflow: hidden;
+    background: var(--k-statusBar_background); color: var(--k-statusBar_foreground);
+    box-shadow: inset 0 1px 0 var(--k-statusBar_border); }
+  .si { display: flex; align-items: center; gap: 4px; padding: 0 7px; }
+  .si:hover { background: var(--k-statusBarItem_hoverBackground); }
+  .si.remote { padding: 0 10px; background: var(--k-statusBarItem_remoteBackground);
+    color: var(--k-statusBarItem_remoteForeground); }
+  .sb-gap { flex: 1; }
+
+  /* ---------- Control panel (fixed neutral style, not themed) ---------- */
+  #ctl { display: flex; flex-direction: column; min-height: 0; background: var(--ctl-bg);
+    border-left: 1px solid var(--ctl-line); }
+  #ctl header { display: grid; gap: 8px; padding: 12px; border-bottom: 1px solid var(--ctl-line); }
+  .h1 { display: flex; align-items: baseline; justify-content: space-between; font-weight: 600; font-size: 14px; }
+  .h1 small { font-weight: 400; color: var(--ctl-dim); font-size: 11px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn { padding: 4px 10px; border: 1px solid var(--ctl-line); border-radius: 5px; background: var(--ctl-bg2);
+    cursor: pointer; }
+  .btn:hover { border-color: #444851; }
+  .btn.primary { background: #2f4f7a; border-color: #3d6396; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn .dirty { color: var(--ctl-warn); }
+  .fld { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 8px; color: var(--ctl-dim); }
+  .fld input, .fld select, #inFilter { width: 100%; padding: 4px 7px; border-radius: 5px;
+    border: 1px solid var(--ctl-line); background: var(--ctl-bg2); color: var(--ctl-fg); }
+  #msgs:empty { display: none; }
+  #msgs div { font-size: 12px; padding: 4px 8px; border-radius: 4px; background: var(--ctl-bg2); margin-top: 3px; }
+  #msgs .err { color: var(--ctl-err); } #msgs .warn { color: var(--ctl-warn); } #msgs .ok { color: #8fbf7f; }
+  .ctabs { display: flex; gap: 2px; border-bottom: 1px solid var(--ctl-line); margin: 0 -12px; padding: 0 12px; }
+  .ctabs button { padding: 6px 10px; border: none; background: none; color: var(--ctl-dim); cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .ctabs button.on { color: var(--ctl-fg); border-bottom-color: var(--ctl-accent); }
+  .ctabs .n { font-size: 10px; opacity: .7; }
+
+  #list { flex: 1; overflow: auto; padding: 4px 0 30px; }
+  .note { margin: 6px 12px 8px; font-size: 12px; color: var(--ctl-dim); }
+  details.grp > summary { list-style: none; cursor: pointer; padding: 5px 12px; display: flex; gap: 6px;
+    align-items: center; position: sticky; top: 0; background: var(--ctl-bg); z-index: 1;
+    border-bottom: 1px solid var(--ctl-line); }
+  details.grp > summary::before { content: "▸"; color: var(--ctl-dim); width: 10px; }
+  details.grp[open] > summary::before { content: "▾"; }
+  summary .cnt { color: var(--ctl-dim); font-size: 11px; }
+  summary .mc { color: var(--ctl-warn); font-size: 11px; }
+  .row { padding: 6px 12px 7px 22px; border-bottom: 1px solid #202227; }
+  .row:hover { background: #1c1e22; }
+  .rtop { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .rkey { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 12px Consolas, "Cascadia Mono", monospace; }
+  .rsub { font: 11px Consolas, monospace; color: var(--ctl-dim); overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; margin-top: 1px; }
+  .rbdg { font-size: 10px; padding: 0 5px; border-radius: 3px; background: #2a2d33; color: var(--ctl-dim); }
+  .rmod { color: var(--ctl-warn); font-size: 11px; }
+  .rctl { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .chip { position: relative; width: 30px; height: 22px; flex: none; border-radius: 4px; overflow: hidden;
+    border: 1px solid #454952; cursor: pointer;
+    background: repeating-conic-gradient(#777 0 25%, #bbb 0 50%) 0 0 / 10px 10px; }
+  .chip .c { position: absolute; inset: 0; }
+  .chip.none .c { background: linear-gradient(to top right, transparent 46%, var(--ctl-err) 47% 53%, transparent 54%), #2a2d33 !important; }
+  .chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+  .hex { width: 92px; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--ctl-line);
+    background: var(--ctl-bg2); font: 12px Consolas, monospace; }
+  .hex.bad { border-color: var(--ctl-err); }
+  .alpha { width: 74px; accent-color: var(--ctl-accent); }
+  .apct { width: 34px; font-size: 11px; color: var(--ctl-dim); text-align: right; }
+  .fs { display: flex; gap: 2px; }
+  .fs button { width: 22px; height: 22px; padding: 0; border-radius: 4px; border: 1px solid var(--ctl-line);
+    background: var(--ctl-bg2); cursor: pointer; font-size: 12px; }
+  .fs button[aria-pressed="true"] { background: #2f4f7a; border-color: #3d6396; }
+  .rst { margin-left: auto; width: 24px; height: 22px; padding: 0; border-radius: 4px; border: 1px solid transparent;
+    background: none; cursor: pointer; color: var(--ctl-dim); }
+  .rst:not(:disabled):hover { border-color: var(--ctl-line); color: var(--ctl-fg); }
+  .rst:disabled { opacity: .25; cursor: default; }
+  .fontform { display: grid; gap: 10px; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <div id="empty">
+      <div class="card">
+        <h1>Load a theme</h1>
+        <p>Select the variant file and <code>jpc-nord-syntax.json</code> together (Ctrl+click), or drop
+          them here. You can load all three variants at once and switch between them.</p>
+        <button class="btn primary" id="btnLoad2">Load theme files…</button>
+      </div>
+    </div>
+
+    <div id="win" hidden>
+      <div class="titlebar">
+        <span class="mi">File</span><span class="mi">Edit</span><span class="mi">Selection</span>
+        <span class="mi">View</span><span class="mi">Go</span><span class="mi">Run</span>
+        <span class="mi">Terminal</span><span class="mi">Help</span>
+        <span class="wt" id="wTitle"></span>
+      </div>
+      <div class="wbody">
+        <nav class="activitybar">
+          <div class="ab on" title="Explorer"><svg viewBox="0 0 24 24"><path d="M14 3H7.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1H17a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/><path d="M3.5 7.5V20a1 1 0 0 0 1 1h9"/></svg></div>
+          <div class="ab" title="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg></div>
+          <div class="ab" title="Source Control"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10"/><path d="M18 9c0 5-12 3-12 8"/></svg><span class="bdg">3</span></div>
+          <div class="ab" title="Run and Debug"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+          <div class="ab" title="Extensions"><svg viewBox="0 0 24 24"><rect x="3.5" y="9.5" width="5.5" height="5.5"/><rect x="9" y="9.5" width="5.5" height="5.5"/><rect x="3.5" y="15" width="5.5" height="5.5"/><rect x="9" y="15" width="5.5" height="5.5"/><rect x="15" y="3.5" width="5.5" height="5.5"/></svg></div>
+          <div class="ab-spacer"></div>
+          <div class="ab" title="Accounts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div>
+          <div class="ab" title="Manage"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></div>
+        </nav>
+        <section class="sidebar">
+          <div class="sb-title">EXPLORER</div>
+          <div class="sb-head"><span class="tw"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>JPC-NORD</div>
+          <div class="tree" id="tree"></div>
+          <div class="sb-head"><span class="tw"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>OUTLINE</div>
+          <div class="sb-head"><span class="tw"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>TIMELINE</div>
+        </section>
+        <section class="main">
+          <div class="tabs" id="tabs"></div>
+          <div class="crumbs" id="crumbs"></div>
+          <div class="editor" id="editor">
+            <div class="gutter" id="gutter"></div>
+            <div class="code">
+              <div class="layer" id="lyDeco"></div>
+              <div class="layer" id="lyText"></div>
+              <div class="layer" id="lyOver"></div>
+            </div>
+            <div class="findw">
+              <div class="inp"><span class="q" id="findQ"></span>
+                <span class="opt on" title="Match Case">Aa</span><span class="opt" title="Match Whole Word">ab</span><span class="opt" title="Use Regular Expression">.*</span></div>
+              <span class="cnt" id="findCnt"></span><span>↑</span><span>↓</span><span>☰</span><span>✕</span>
+            </div>
+            <div class="vscroll"><div class="sl"></div></div>
+            <div class="ed-note" id="edNote"></div>
+          </div>
+          <div class="panel">
+            <div class="ptabs">
+              <span class="ptab">PROBLEMS <span class="pbdg" id="probCnt">2</span></span>
+              <span class="ptab">OUTPUT</span><span class="ptab">DEBUG CONSOLE</span>
+              <span class="ptab on">TERMINAL</span><span class="ptab">PORTS</span>
+            </div>
+            <div class="term" id="term"></div>
+          </div>
+        </section>
+      </div>
+      <div class="statusbar" id="statusbar"></div>
+    </div>
+  </main>
+
+  <aside id="ctl">
+    <header>
+      <div class="h1">Theme preview <small id="engine">Syntax engine: loading Shiki…</small></div>
+      <div class="bar">
+        <button class="btn primary" id="btnLoad">Load theme files…</button>
+        <button class="btn" id="btnResetAll" disabled>Reset all edits</button>
+      </div>
+      <input type="file" id="fileIn" multiple accept=".json,.jsonc,application/json" hidden>
+      <label class="fld">Variant <select id="selVariant" disabled></select></label>
+      <label class="fld">Theme name <input id="inName" disabled spellcheck="false"></label>
+      <div class="bar" id="exports"></div>
+      <div id="msgs"></div>
+      <nav class="ctabs" id="ctabs">
+        <button data-tab="ui">UI colors <span class="n" id="nUi"></span></button>
+        <button data-tab="syntax">Syntax <span class="n" id="nSyn"></span></button>
+        <button data-tab="semantic">Semantic <span class="n" id="nSem"></span></button>
+        <button data-tab="font">Font</button>
+      </nav>
+      <input id="inFilter" type="search" placeholder="Filter by key, scope, or hex" spellcheck="false">
+    </header>
+    <div id="list"></div>
+  </aside>
+</div>
+
+<!-- Sample code. Kept in text/plain blocks so backticks and ${...} need no escaping. -->
+<script type="text/plain" id="code-py">
+"""Sync jobs from the queue and report results."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+LOG = logging.getLogger(__name__)
+MAX_RETRIES: int = 3
+
+
+@dataclass
+class Job:
+    name: str
+    path: Path
+    retries: int = 0
+
+    def run(self, dry_run: bool = False) -> bool:
+        # TODO: move retry logic into a decorator
+        if dry_run:
+            LOG.info(f"[dry-run] would run {self.name!r} at {self.path}")
+            return True
+        for attempt in range(1, MAX_RETRIES + 1):
+            if self.path.exists() and attempt > self.retries:
+                return self._execute(timeout=30.5)
+        raise RuntimeError("job failed: %s" % self.name)
+</script>
+<script type="text/plain" id="code-cs">
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Jpc.Sync;
+
+/// <summary>Copies records between two stores.</summary>
+public sealed class RecordCopier : IDisposable
+{
+    private const int BatchSize = 500;
+    private readonly ILogger<RecordCopier> _log;
+
+    public RecordCopier(ILogger<RecordCopier> log) => _log = log;
+
+    public async Task<int> CopyAsync(IEnumerable<Record> records, bool dryRun = false)
+    {
+        var count = 0;
+        foreach (var record in records)
+        {
+            if (record is null || record.Id <= 0) continue;
+            // Skip the write in dry-run mode, but still count it.
+            if (!dryRun) await WriteAsync(record);
+            count++;
+        }
+        _log.LogInformation($"Copied {count} records (batch {BatchSize})");
+        return count;
+    }
+
+    public void Dispose() => GC.SuppressFinalize(this);
+}
+</script>
+<script type="text/plain" id="code-sql">
+-- Monthly order totals per customer, read-only report.
+SET NOCOUNT ON;
+
+DECLARE @StartDate DATE = DATEADD(MONTH, -1, CAST(GETDATE() AS DATE));
+DECLARE @MinTotal  DECIMAL(10, 2) = 100.00;
+
+/* Totals exclude cancelled orders. */
+WITH OrderTotals AS (
+    SELECT
+        o.CustomerId,
+        COUNT(*)            AS OrderCount,
+        SUM(o.TotalAmount)  AS TotalAmount
+    FROM dbo.Orders AS o WITH (NOLOCK)
+    WHERE o.OrderDate >= @StartDate
+      AND o.Status <> 'Cancelled'
+    GROUP BY o.CustomerId
+)
+SELECT TOP (50)
+    c.Name,
+    t.OrderCount,
+    t.TotalAmount
+FROM OrderTotals AS t
+INNER JOIN dbo.Customers AS c ON c.CustomerId = t.CustomerId
+WHERE t.TotalAmount >= @MinTotal
+ORDER BY t.TotalAmount DESC;
+</script>
+<script type="text/plain" id="code-ps1">
+#Requires -Version 7.0
+<#
+.SYNOPSIS
+    Installs the theme package in VS Code and VSCodium.
+#>
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Parameter(Mandatory)]
+    [string] $VsixPath,
+    [switch] $DryRun
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$editors = @('code', 'codium')
+foreach ($editor in $editors) {
+    if (-not (Get-Command $editor -ErrorAction SilentlyContinue)) {
+        Write-Warning "Skipping ${editor}: not on PATH."
+        continue
+    }
+    if ($DryRun) {
+        Write-Host "[dry-run] $editor --install-extension $VsixPath" -ForegroundColor Cyan
+    } else {
+        & $editor --install-extension $VsixPath --force
+    }
+}
+</script>
+<script type="text/plain" id="code-sh">
+#!/usr/bin/env bash
+# Back up theme files to a dated folder.
+set -euo pipefail
+
+SRC_DIR="${1:-./themes}"
+DEST_ROOT="${HOME}/backups/jpc-nord"
+DRY_RUN=false
+
+usage() {
+    echo "Usage: $(basename "$0") [src-dir] [--dry-run]" >&2
+    exit 1
+}
+
+[[ "${2:-}" == "--dry-run" ]] && DRY_RUN=true
+[[ -d "$SRC_DIR" ]] || usage
+
+dest="${DEST_ROOT}/$(date +%Y-%m-%d)"
+count=0
+for file in "$SRC_DIR"/*.json; do
+    if [[ "$DRY_RUN" == true ]]; then
+        printf 'would copy %s -> %s\n' "$file" "$dest"
+    else
+        mkdir -p "$dest" && cp -- "$file" "$dest/"
+    fi
+    (( count++ )) || true
+done
+echo "Done: ${count} file(s)."
+</script>
+<script type="text/plain" id="code-ts">
+import { readFile } from "node:fs/promises";
+
+type HexColor = `#${string}`;
+
+interface ThemeFile {
+  name: string;
+  include?: string;
+  colors: Record<string, HexColor>;
+}
+
+const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+export enum Severity { Info, Warning, Error }
+
+export async function loadTheme(path: string): Promise<ThemeFile> {
+  const text = await readFile(path, "utf8");
+  const theme = JSON.parse(text) as ThemeFile;
+  for (const [key, value] of Object.entries(theme.colors)) {
+    if (!HEX.test(value)) {
+      throw new Error(`Bad color for ${key}: ${value}`);
+    }
+  }
+  return theme;
+}
+
+export class ThemeCache extends Map<string, ThemeFile> {
+  static readonly instance = new ThemeCache();
+}
+</script>
+
+<script type="module">
+// Pinned so the preview does not change under you. Needs internet on first load.
+const SHIKI_URL = 'https://esm.sh/shiki@1.22.0';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cssVar = (k) => '--k-' + k.replace(/\./g, '_');
+const base = (p) => p.split(/[\\/]/).pop();
+const clone = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
+
+// Approximate VS Code dark defaults, used only for keys the loaded theme does not set.
+// "=key" means "same as that key". Values are from VS Code's color registry as best known;
+// VS Code itself is the source of truth.
+const DEFAULTS = {
+  'foreground': '#CCCCCC', 'focusBorder': '#007FD4', 'icon.foreground': '#C5C5C5',
+  'widget.shadow': '#0000005C', 'badge.background': '#4D4D4D', 'badge.foreground': '#FFFFFF',
+  'titleBar.activeBackground': '#3C3C3C', 'titleBar.activeForeground': '#CCCCCC',
+  'titleBar.border': '#00000000',
+  'activityBar.background': '#333333', 'activityBar.foreground': '#FFFFFF',
+  'activityBar.inactiveForeground': '#FFFFFF66', 'activityBar.activeBorder': '=activityBar.foreground',
+  'activityBar.activeBackground': '#00000000', 'activityBar.border': '#00000000',
+  'activityBarBadge.background': '#007ACC', 'activityBarBadge.foreground': '#FFFFFF',
+  'sideBar.background': '#252526', 'sideBar.foreground': '=foreground', 'sideBar.border': '#00000000',
+  'sideBarTitle.foreground': '#BBBBBB', 'sideBarSectionHeader.background': '#00000000',
+  'sideBarSectionHeader.foreground': '=sideBar.foreground', 'sideBarSectionHeader.border': '#CCCCCC33',
+  'list.hoverBackground': '#2A2D2E', 'list.activeSelectionBackground': '#04395E',
+  'list.activeSelectionForeground': '#FFFFFF', 'list.focusOutline': '=focusBorder',
+  'tree.indentGuidesStroke': '#585858',
+  'gitDecoration.modifiedResourceForeground': '#E2C08D', 'gitDecoration.addedResourceForeground': '#81B88B',
+  'gitDecoration.untrackedResourceForeground': '#73C991', 'gitDecoration.ignoredResourceForeground': '#8C8C8C',
+  'editorGroupHeader.tabsBackground': '#252526', 'editorGroupHeader.tabsBorder': '#00000000',
+  'tab.activeBackground': '=editor.background', 'tab.activeForeground': '#FFFFFF',
+  'tab.inactiveBackground': '#2D2D2D', 'tab.inactiveForeground': '#FFFFFF80', 'tab.border': '#252526',
+  'tab.activeBorder': '#00000000', 'tab.activeBorderTop': '#00000000',
+  'tab.hoverBackground': '=tab.inactiveBackground', 'tab.hoverForeground': '=tab.inactiveForeground',
+  'breadcrumb.background': '=editor.background', 'breadcrumb.foreground': '#CCCCCCCC',
+  'breadcrumb.focusForeground': '#E0E0E0',
+  'editor.background': '#1E1E1E', 'editor.foreground': '#D4D4D4',
+  'editorGutter.background': '=editor.background', 'editorLineNumber.foreground': '#858585',
+  'editorLineNumber.activeForeground': '#C6C6C6', 'editor.lineHighlightBackground': '#00000000',
+  'editor.lineHighlightBorder': '#282828', 'editor.selectionBackground': '#264F78',
+  'editor.selectionHighlightBackground': '#ADD6FF26', 'editor.selectionHighlightBorder': '#00000000',
+  'editor.findMatchBackground': '#515C6A', 'editor.findMatchBorder': '#00000000',
+  'editor.findMatchHighlightBackground': '#EA5C0055', 'editor.findMatchHighlightBorder': '#00000000',
+  'editorCursor.foreground': '#AEAFAD',
+  'editorIndentGuide.background': '#404040', 'editorIndentGuide.activeBackground': '#707070',
+  'editorIndentGuide.background1': '=editorIndentGuide.background',
+  'editorIndentGuide.activeBackground1': '=editorIndentGuide.activeBackground',
+  'editorBracketHighlight.foreground1': '#FFD700', 'editorBracketHighlight.foreground2': '#DA70D6',
+  'editorBracketHighlight.foreground3': '#179FFF',
+  'editorGutter.addedBackground': '#487E02', 'editorGutter.modifiedBackground': '#1B81A8',
+  'editorError.foreground': '#F14C4C', 'editorWarning.foreground': '#CCA700',
+  'editorOverviewRuler.border': '#7F7F7F4D', 'scrollbarSlider.background': '#79797966',
+  'editorWidget.background': '#252526', 'editorWidget.foreground': '=foreground',
+  'editorWidget.border': '#454545', 'input.background': '#3C3C3C', 'input.foreground': '=foreground',
+  'inputOption.activeBorder': '#007ACC', 'inputOption.activeBackground': '#2489DB82',
+  'inputOption.activeForeground': '#FFFFFF',
+  'panel.background': '=editor.background', 'panel.border': '#80808059',
+  'panelTitle.activeForeground': '#E7E7E7', 'panelTitle.inactiveForeground': '#E7E7E799',
+  'panelTitle.activeBorder': '=panelTitle.activeForeground',
+  'terminal.background': '=panel.background', 'terminal.foreground': '#CCCCCC',
+  'terminalCursor.foreground': '=terminal.foreground',
+  'terminal.ansiBlack': '#000000', 'terminal.ansiRed': '#CD3131', 'terminal.ansiGreen': '#0DBC79',
+  'terminal.ansiYellow': '#E5E510', 'terminal.ansiBlue': '#2472C8', 'terminal.ansiMagenta': '#BC3FBC',
+  'terminal.ansiCyan': '#11A8CD', 'terminal.ansiWhite': '#E5E5E5', 'terminal.ansiBrightBlack': '#666666',
+  'terminal.ansiBrightRed': '#F14C4C', 'terminal.ansiBrightGreen': '#23D18B',
+  'terminal.ansiBrightYellow': '#F5F543', 'terminal.ansiBrightBlue': '#3B8EEA',
+  'terminal.ansiBrightMagenta': '#D670D6', 'terminal.ansiBrightCyan': '#29B8DB',
+  'terminal.ansiBrightWhite': '#E5E5E5',
+  'statusBar.background': '#007ACC', 'statusBar.foreground': '#FFFFFF', 'statusBar.border': '#00000000',
+  'statusBarItem.remoteBackground': '#16825D', 'statusBarItem.remoteForeground': '#FFFFFF',
+  'statusBarItem.hoverBackground': '#FFFFFF1F',
+};
+
+// Decorations are located by text so the samples can change without fixing column numbers.
+const SAMPLES = [
+  { id: 'py', file: 'main.py', lang: 'python', label: 'Python', dir: 'src', tab: 4, crumbs: ['Job', 'run'],
+    cursor: { line: 'raise RuntimeError', text: 'raise' },
+    sel: { line: 'if self.path.exists()', text: 'self.path' }, find: 'dry_run',
+    err: { line: 'self._execute(', text: '_execute' },
+    warn: { line: '"job failed', text: '"job failed: %s" % self.name' },
+    added: ['# TODO: move retry'], modified: ['for attempt in range', 'if self.path.exists()'] },
+  { id: 'cs', file: 'Program.cs', lang: 'csharp', label: 'C#', dir: 'src', tab: 4,
+    crumbs: ['Jpc.Sync', 'RecordCopier', 'CopyAsync'],
+    cursor: { line: 'count++;', text: 'count++' },
+    sel: { line: 'foreach (var record in records)', text: 'records' }, find: 'count',
+    err: { line: 'await WriteAsync', text: 'WriteAsync' } },
+  { id: 'ts', file: 'app.ts', lang: 'typescript', label: 'TypeScript', dir: 'src', tab: 2,
+    crumbs: ['loadTheme'],
+    cursor: { line: 'return theme;', text: 'return theme;' },
+    sel: { line: 'for (const [key, value]', text: 'theme.colors' }, find: 'ThemeFile' },
+  { id: 'sql', file: 'report.sql', lang: 'sql', label: 'SQL', dir: 'sql', tab: 4, crumbs: [],
+    cursor: { line: 'WHERE t.TotalAmount >= @MinTotal', text: '@MinTotal' },
+    sel: { line: 'SUM(o.TotalAmount)', text: 'TotalAmount' }, find: '@StartDate',
+    warn: { line: 'WITH (NOLOCK)', text: 'NOLOCK' } },
+  { id: 'ps1', file: 'deploy.ps1', lang: 'powershell', label: 'PowerShell', dir: 'scripts', tab: 4, crumbs: [],
+    cursor: { line: '--force', text: '--force' },
+    sel: { line: 'foreach ($editor in $editors)', text: '$editors' }, find: '$VsixPath',
+    warn: { line: 'Write-Host', text: 'Write-Host' } },
+  { id: 'sh', file: 'backup.sh', lang: 'shellscript', label: 'Shell Script', dir: 'scripts', tab: 4, crumbs: [],
+    cursor: { line: '(( count++ ))', text: 'count++' },
+    sel: { line: 'for file in', text: 'file' }, find: 'DRY_RUN' },
+];
+for (const s of SAMPLES) s.code = $('#code-' + s.id).textContent.replace(/^\r?\n/, '').replace(/\s+$/, '');
+
+const TREE = [
+  { d: 0, dir: 'src', git: 'M' }, { d: 1, file: 'main.py', git: 'M' }, { d: 1, file: 'Program.cs' },
+  { d: 1, file: 'app.ts', git: 'A' },
+  { d: 0, dir: 'sql', git: 'U' }, { d: 1, file: 'report.sql', git: 'U' },
+  { d: 0, dir: 'scripts' }, { d: 1, file: 'deploy.ps1' }, { d: 1, file: 'backup.sh' },
+  { d: 0, dir: 'node_modules', git: 'I', closed: true }, { d: 0, file: '.env', git: 'I' },
+  { d: 0, file: 'README.md' },
+];
+
+const S = {
+  docs: new Map(),          // filename -> { name, data, orig, saved }
+  active: null,             // filename of the top-level (UI) theme shown
+  tab: 'ui', filter: '', open: new Set(['editor']), sample: 0, msgs: [],
+  font: { family: "Consolas, 'Courier New', monospace", size: 14, lh: 1.35 },
+  eff: {}, applied: new Set(),
+};
+let hl = null;
+
+// ---------------- Parsing ----------------
+
+// VS Code theme files are JSONC: comments and trailing commas are allowed.
+function parseJsonc(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i + 1];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      out += text.slice(i, j + 1); i = j;
+    } else if (c === '/' && n === '/') {
+      while (i < text.length && text[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && n === '*') {
+      const end = text.indexOf('*/', i + 2);
+      i = end < 0 ? text.length : end + 1;
+    } else if (c === ',') {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j++;
+      if (text[j] !== '}' && text[j] !== ']') out += c;
+    } else out += c;
+  }
+  return JSON.parse(out.replace(/^\uFEFF/, ''));
+}
+
+function parseHex(v) {
+  if (typeof v !== 'string') return null;
+  const m = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(v.trim());
+  if (!m) return null;
+  let h = m[1];
+  if (h.length <= 4) h = [...h].map((c) => c + c).join('');
+  return { rgb: '#' + h.slice(0, 6).toLowerCase(), a: h.length === 8 ? parseInt(h.slice(6), 16) : 255 };
+}
+const fmtHex = (rgb, a) => (a >= 255 ? rgb : rgb + Math.round(a).toString(16).padStart(2, '0'));
+
+// ---------------- Theme model ----------------
+
+function includedNames() {
+  const s = new Set();
+  for (const d of S.docs.values()) if (typeof d.data.include === 'string') s.add(base(d.data.include));
+  return s;
+}
+const topDocs = () => { const inc = includedNames(); return [...S.docs.values()].filter((d) => !inc.has(d.name)); };
+const activeDoc = () => S.docs.get(S.active);
+
+// Include chain, deepest first, the way VS Code layers an "include": the including file wins.
+function chain() {
+  const docs = [], missing = [], seen = new Set();
+  let d = activeDoc();
+  while (d && !seen.has(d.name)) {
+    seen.add(d.name); docs.unshift(d);
+    if (typeof d.data.include !== 'string') break;
+    const next = S.docs.get(base(d.data.include));
+    if (!next) missing.push(d.data.include);
+    d = next;
+  }
+  return { docs, missing };
+}
+const effColors = () => Object.assign({}, ...chain().docs.map((d) => d.data.colors || {}));
+const allRules = () => chain().docs.flatMap((d) =>
+  (Array.isArray(d.data.tokenColors) ? d.data.tokenColors : []).map((rule, i) => ({ doc: d, i, rule })));
+function semanticEntries() {
+  const m = new Map();
+  for (const d of chain().docs) for (const k of Object.keys(d.data.semanticTokenColors || {})) m.set(k, d);
+  return [...m.entries()].map(([key, doc]) => ({ key, doc }));
+}
+
+function getColor(key, depth = 0) {
+  if (key in S.eff) return S.eff[key];
+  const d = DEFAULTS[key];
+  if (d === undefined) return undefined;
+  return d.startsWith('=') && depth < 6 ? getColor(d.slice(1), depth + 1) : d;
+}
+const isDirty = (d) => JSON.stringify(d.data) !== d.saved;
+
+// ---------------- Loading ----------------
+
+async function loadFiles(files) {
+  const msgs = [], loaded = [];
+  for (const f of files) {
+    if (!/\.jsonc?$/i.test(f.name)) { msgs.push(['warn', `Skipped ${f.name}: not a .json file.`]); continue; }
+    let data;
+    try { data = parseJsonc(await f.text()); }
+    catch (e) { msgs.push(['err', `${f.name}: not valid JSON (${e.message}).`]); continue; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      msgs.push(['err', `${f.name}: not a theme object.`]); continue;
+    }
+    const old = S.docs.get(f.name);
+    if (old && isDirty(old) && !confirm(`${f.name} has edits that are not exported. Replace it with the file you loaded?`)) continue;
+    const snap = JSON.stringify(data);
+    S.docs.set(f.name, { name: f.name, data, orig: JSON.parse(snap), saved: snap });
+    loaded.push(f.name);
+  }
+  const tops = topDocs();
+  const fresh = tops.filter((d) => loaded.includes(d.name));
+  const pick = fresh.find((d) => d.data.include) || fresh[0];
+  if (pick) S.active = pick.name;
+  else if (!tops.some((d) => d.name === S.active)) S.active = tops[0]?.name ?? null;
+  if (loaded.length) msgs.unshift(['ok', `Loaded ${loaded.join(', ')}.`]);
+  S.msgs = msgs;
+  refreshAll();
+}
+
+// ---------------- Applying colors ----------------
+
+function applyCss() {
+  const win = $('#win');
+  S.eff = effColors();
+  const keys = new Set([...Object.keys(S.eff), ...Object.keys(DEFAULTS)]);
+  for (const k of S.applied) if (!keys.has(k)) win.style.removeProperty(cssVar(k));
+  for (const k of keys) {
+    const v = getColor(k);
+    if (v) win.style.setProperty(cssVar(k), v); else win.style.removeProperty(cssVar(k));
+  }
+  S.applied = keys;
+  win.style.setProperty('--ed-font', S.font.family);
+  win.style.setProperty('--ed-size', S.font.size + 'px');
+  win.style.setProperty('--ed-lh', lhPx() + 'px');
+}
+const lhPx = () => Math.round(S.font.size * S.font.lh);
+
+// ---------------- Preview chrome ----------------
+
+const ICON_FILE = '<svg viewBox="0 0 16 16"><path d="M9.5 1.5H4a.5.5 0 0 0-.5.5v12a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5V4.5z"/><path d="M9.5 1.5v3h3"/></svg>';
+const CHEV_D = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+const CHEV_R = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+
+function renderChrome() {
+  const sm = SAMPLES[S.sample];
+  $('#wTitle').textContent = `${sm.file} - jpc-nord - Visual Studio Code`;
+
+  $('#tree').innerHTML = TREE.map((n) => {
+    const pad = 8 + n.d * 8;
+    const guides = Array.from({ length: n.d }, (_, l) => `<span class="ig" style="left:${8 + l * 8 + 8}px"></span>`).join('');
+    const g = n.git ? ` g-${n.git}` : '';
+    const idx = n.file ? SAMPLES.findIndex((s) => s.file === n.file) : -1;
+    const sel = idx === S.sample ? ' sel' : '';
+    const badge = n.git && n.git !== 'I' ? `<span class="gb${g}">${n.dir ? '●' : n.git}</span>` : '';
+    const tw = n.dir ? (n.closed ? CHEV_R : CHEV_D) : '';
+    const icon = n.file ? `<span class="fi">${ICON_FILE}</span>` : '';
+    return `<div class="tr${sel}" data-i="${idx}" style="padding-left:${pad}px">${guides}<span class="tw">${tw}</span>${icon}<span class="lbl${g}">${esc(n.file || n.dir)}</span>${badge}</div>`;
+  }).join('');
+
+  $('#tabs').innerHTML = SAMPLES.map((s, i) =>
+    `<div class="tab${i === S.sample ? ' on' : ''}" data-i="${i}"><span>${esc(s.file)}</span><span class="x">✕</span></div>`).join('');
+
+  const parts = ['jpc-nord', sm.dir, sm.file, ...sm.crumbs];
+  $('#crumbs').innerHTML = parts.map((p, i) =>
+    `<span class="${i === parts.length - 1 ? 'last' : ''}">${esc(p)}</span>`).join('<span class="sep">›</span>');
+
+  const nErr = sm.err ? 1 : 0, nWarn = sm.warn ? 1 : 0;
+  $('#probCnt').textContent = nErr + nWarn;
+  const cur = locate(sm.code.split('\n'), sm.cursor);
+  const pos = cur ? `Ln ${cur.line + 1}, Col ${cur.col + sm.cursor.text.length + 1}` : '';
+  $('#statusbar').innerHTML =
+    `<span class="si remote">⇋ WSL: Ubuntu</span><span class="si">⎇ main*</span><span class="si">⟳</span>` +
+    `<span class="si">⊗ ${nErr} ⚠ ${nWarn}</span><span class="sb-gap"></span>` +
+    `<span class="si">${pos}</span><span class="si">Spaces: ${sm.tab}</span><span class="si">UTF-8</span>` +
+    `<span class="si">CRLF</span><span class="si">{ } ${esc(sm.label)}</span><span class="si">🔔</span>`;
+
+  const blocks = (from) => Array.from({ length: 8 }, (_, i) => `<span class="t${from + i}">███</span>`).join(' ');
+  const P = '<span>PS C:\\src\\jpc-nord&gt;</span>';
+  $('#term').innerHTML = [
+    `${P} git status --short`,
+    ` <span class="t1">M</span> src/main.py`,
+    `<span class="t2">A</span>  src/app.ts`,
+    `<span class="t1">??</span> sql/report.sql`,
+    `${P} pytest -q`,
+    `<span class="t2">..</span><span class="t1">F</span><span class="t2">.</span><span class="t3">s</span>                                   <span class="t2">[100%]</span>`,
+    `<span class="t1">FAILED</span> tests/test_job.py::test_retry - <span class="t9">RuntimeError</span>: job failed`,
+    `<span class="t1"><b>1 failed</b></span>, <span class="t2">3 passed</span>, <span class="t3">1 skipped</span> in <span class="t6">0.42s</span>`,
+    `normal ${blocks(0)}`,
+    `bright ${blocks(8)}`,
+    `${P} <span class="tcur"> </span>`,
+  ].join('\n');
+}
+
+// Find the line containing spec.line, then the column of spec.text in it.
+function locate(lines, spec) {
+  if (!spec) return null;
+  const line = lines.findIndex((l) => l.includes(spec.line));
+  if (line < 0) return null;
+  const col = lines[line].indexOf(spec.text);
+  return col < 0 ? null : { line, col, len: spec.text.length };
+}
+
+// ---------------- Editor ----------------
+
+let rendering = false, again = false, useB = false;
+let renderQueued = false;
+// setTimeout, not requestAnimationFrame: rAF does not fire in hidden or headless tabs.
+function scheduleEditor() {
+  if (renderQueued) return;
+  renderQueued = true;
+  setTimeout(() => { renderQueued = false; renderEditor(); }, 0);
+}
+// Renders are serialized so the two alternating Shiki theme names never collide: Shiki caches
+// the last used theme by name and would ignore a reloaded theme with the same name.
+async function renderEditor() {
+  if (rendering) { again = true; return; }
+  rendering = true;
+  try { do { again = false; await renderOnce(); } while (again); }
+  catch (e) { S.msgs = [['err', `Editor render failed: ${e.message}`]]; renderMsgs(); console.error(e); }
+  finally { rendering = false; }
+}
+
+const BR_OPEN = '([{', BR_CLOSE = ')]}';
+
+async function renderOnce() {
+  if (!S.active) return;
+  const sm = SAMPLES[S.sample];
+  const lines = sm.code.split('\n');
+  let tok;
+  if (hl) {
+    const name = (useB = !useB) ? 'jpc-preview-b' : 'jpc-preview-a';
+    await hl.loadTheme({
+      name, type: 'dark',
+      colors: { 'editor.foreground': getColor('editor.foreground'), 'editor.background': getColor('editor.background') },
+      tokenColors: clone(allRules().map((r) => r.rule)),
+    });
+    tok = hl.codeToTokens(sm.code, { lang: sm.lang, theme: name, includeExplanation: true }).tokens;
+  } else {
+    tok = lines.map((l) => [{ content: l, explanation: [{ content: l, scopes: [] }] }]);
+  }
+
+  // Bracket pair colors: VS Code skips brackets in strings and comments.
+  let depth = 0;
+  const textRows = tok.map((toks) => {
+    let html = '';
+    for (const t of toks) {
+      const fs = t.fontStyle || 0;
+      const font = (fs & 1 ? 'font-style:italic;' : '') + (fs & 2 ? 'font-weight:bold;' : '') +
+        (fs & 12 ? `text-decoration:${fs & 4 ? 'underline ' : ''}${fs & 8 ? 'line-through' : ''};` : '');
+      const style = (t.color ? `color:${t.color};` : '') + font;
+      const pieces = t.explanation?.length ? t.explanation : [{ content: t.content, scopes: [] }];
+      for (const p of pieces) {
+        const skip = p.scopes.some((s) => /^(string|comment)\b/.test(s.scopeName));
+        let buf = '';
+        const flush = () => { if (buf) { html += `<span style="${style}">${esc(buf)}</span>`; buf = ''; } };
+        for (const ch of p.content) {
+          const open = BR_OPEN.includes(ch), close = BR_CLOSE.includes(ch);
+          if (skip || (!open && !close)) { buf += ch; continue; }
+          flush();
+          let lvl;
+          if (open) { lvl = depth; depth++; } else { depth = Math.max(0, depth - 1); lvl = depth; }
+          html += `<span class="br b${(lvl % 3) + 1}" style="${font}">${esc(ch)}</span>`;
+        }
+        flush();
+      }
+    }
+    return `<div class="tl">${html}</div>`;
+  });
+
+  const lh = lhPx();
+  const box = (cls, line, col, len, extra = '') =>
+    `<div class="d ${cls}" style="top:${line * lh}px;left:${col}ch;width:${len}ch">${extra}</div>`;
+  const deco = [], over = [];
+
+  // Selection, its other occurrences, and a second cursor at its end (a multi-cursor state,
+  // so the line highlight and a selection can show at the same time).
+  const sel = locate(lines, sm.sel);
+  const cur = locate(lines, sm.cursor);
+  if (cur) deco.push(`<div class="d d-line" style="top:${cur.line * lh}px"></div>`);
+  if (sel) {
+    lines.forEach((l, li) => {
+      for (let c = l.indexOf(sm.sel.text); c >= 0; c = l.indexOf(sm.sel.text, c + 1)) {
+        if (!(li === sel.line && c === sel.col)) deco.push(box('d-selhl', li, c, sel.len));
+      }
+    });
+    deco.push(box('d-sel', sel.line, sel.col, sel.len));
+    over.push(box('d-cur', sel.line, sel.col + sel.len, 0).replace('width:0ch', 'width:2px'));
+  }
+  if (cur) over.push(box('d-cur', cur.line, cur.col + cur.len, 0).replace('width:0ch', 'width:2px'));
+
+  // Find matches: the first is the current match.
+  let nFind = 0;
+  lines.forEach((l, li) => {
+    for (let c = l.indexOf(sm.find); c >= 0; c = l.indexOf(sm.find, c + 1)) {
+      deco.push(box(nFind === 0 ? 'd-fm' : 'd-fmh', li, c, sm.find.length));
+      nFind++;
+    }
+  });
+  $('#findQ').textContent = sm.find;
+  $('#findCnt').textContent = nFind ? `1 of ${nFind}` : 'No results';
+
+  // Indent guides. Blank lines take the smaller indent of their neighbours.
+  const ind = lines.map((l) => (l.trim() ? l.length - l.trimStart().length : -1));
+  for (let i = 0; i < ind.length; i++) {
+    if (ind[i] >= 0) continue;
+    const prev = ind.slice(0, i).reverse().find((v) => v >= 0) ?? 0;
+    const next = ind.slice(i + 1).find((v) => v >= 0) ?? 0;
+    ind[i] = Math.min(prev, next);
+  }
+  let act = null;
+  if (cur && ind[cur.line] >= sm.tab) {
+    const lvl = Math.floor(ind[cur.line] / sm.tab) - 1, need = (lvl + 1) * sm.tab;
+    let a = cur.line, b = cur.line;
+    while (a > 0 && ind[a - 1] >= need) a--;
+    while (b < ind.length - 1 && ind[b + 1] >= need) b++;
+    act = { lvl, a, b };
+  }
+  ind.forEach((n, li) => {
+    for (let l = 0; l < Math.floor(n / sm.tab); l++) {
+      const on = act && l === act.lvl && li >= act.a && li <= act.b ? ' on' : '';
+      deco.push(`<div class="d d-ig${on}" style="top:${li * lh}px;left:${l * sm.tab}ch"></div>`);
+    }
+  });
+
+  for (const [spec, cls] of [[sm.err, 'err'], [sm.warn, 'warn']]) {
+    const p = locate(lines, spec);
+    if (p) over.push(`<div class="d d-sq ${cls}" style="top:${p.line * lh}px;left:${p.col}ch">${esc(spec.text)}</div>`);
+  }
+
+  const added = new Set((sm.added || []).map((s) => lines.findIndex((l) => l.includes(s))));
+  const modified = new Set((sm.modified || []).map((s) => lines.findIndex((l) => l.includes(s))));
+  const w = String(lines.length).length + 2;
+  $('#gutter').innerHTML = lines.map((_, i) => {
+    const g = added.has(i) ? ' add' : modified.has(i) ? ' mod' : '';
+    return `<div class="gl${cur && cur.line === i ? ' cur' : ''}"><span class="gd${g}"></span><span class="n" style="width:${w}ch">${i + 1}</span><span class="fold"></span></div>`;
+  }).join('');
+  $('#lyDeco').innerHTML = deco.join('');
+  $('#lyText').innerHTML = textRows.join('');
+  $('#lyOver').innerHTML = over.join('');
+  $('#edNote').textContent = hl ? '' : 'Plain text: the syntax engine is not loaded.';
+}
+
+// ---------------- Control panel ----------------
+
+function renderHeader() {
+  const tops = topDocs();
+  const sv = $('#selVariant');
+  sv.innerHTML = tops.map((d) => `<option value="${esc(d.name)}"${d.name === S.active ? ' selected' : ''}>${esc(d.data.name || d.name)}</option>`).join('');
+  sv.disabled = tops.length < 2;
+  const doc = activeDoc();
+  $('#inName').disabled = !doc;
+  $('#inName').value = doc ? doc.data.name || '' : '';
+  $('#btnResetAll').disabled = !doc;
+  renderExports();
+  renderMsgs();
+  $('#empty').hidden = !!doc;
+  $('#win').hidden = !doc;
+  const { missing } = chain();
+  $('#nUi').textContent = doc ? Object.keys(S.eff).length : '';
+  $('#nSyn').textContent = doc ? allRules().length : '';
+  $('#nSem').textContent = doc ? semanticEntries().length : '';
+  if (missing.length) {
+    const m = `Missing include "${missing[0]}". Load that file too, or syntax colors will be empty.`;
+    if (!S.msgs.some(([, t]) => t === m)) { S.msgs.push(['warn', m]); renderMsgs(); }
+  }
+}
+
+function renderExports() {
+  const { docs } = chain();
+  const box = $('#exports');
+  box.innerHTML = '';
+  for (const d of [...docs].reverse()) {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerHTML = `Export ${esc(d.name)}${isDirty(d) ? ' <span class="dirty" title="Edits not exported">●</span>' : ''}`;
+    b.onclick = () => exportDoc(d);
+    box.append(b);
+  }
+}
+
+function renderMsgs() {
+  $('#msgs').innerHTML = S.msgs.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
+}
+
+function setTab(t) {
+  S.tab = t;
+  for (const b of $('#ctabs').children) b.classList.toggle('on', b.dataset.tab === t);
+  $('#inFilter').hidden = t === 'font';
+  renderList();
+}
+
+function renderList() {
+  const list = $('#list');
+  list.innerHTML = '';
+  if (S.tab === 'font') return renderFontForm(list);
+  if (!activeDoc()) { list.innerHTML = '<p class="note">Load a theme to edit its colors.</p>'; return; }
+  if (S.tab === 'ui') renderUiList(list);
+  else if (S.tab === 'syntax') renderSyntaxList(list);
+  else renderSemanticList(list);
+}
+
+const match = (f, ...vals) => !f || vals.some((v) => v && String(v).toLowerCase().includes(f));
+
+function group(list, title, count, items, makeRow) {
+  const det = document.createElement('details');
+  det.className = 'grp';
+  det.open = !!S.filter || S.open.has(title);
+  det.innerHTML = `<summary>${esc(title)} <span class="cnt">${count}</span></summary>`;
+  let built = false;
+  const build = () => { if (built) return; built = true; for (const it of items) det.append(makeRow(it)); };
+  if (det.open) build();
+  det.addEventListener('toggle', () => {
+    if (det.open) { build(); S.open.add(title); } else S.open.delete(title);
+  });
+  list.append(det);
+}
+
+function renderUiList(list) {
+  const doc = activeDoc();
+  const f = S.filter.toLowerCase();
+  const note = document.createElement('p');
+  note.className = 'note';
+  note.textContent = 'Keys marked "default" are not in the theme. The preview shows an approximate VS Code default. Edit one to add it to the UI file. Clear the hex box to remove a key.';
+  list.append(note);
+  const keys = [...new Set([...Object.keys(S.eff), ...Object.keys(DEFAULTS)])].sort();
+  const groups = new Map();
+  for (const k of keys) {
+    if (!match(f, k, getColor(k))) continue;
+    const g = k.includes('.') ? k.split('.')[0] : '(general)';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(k);
+  }
+  for (const [g, ks] of groups) {
+    group(list, g, ks.length, ks, (k) => colorRow({
+      label: k,
+      get: () => getColor(k),
+      set: (v) => {
+        doc.data.colors ??= {};
+        if (v === undefined) delete doc.data.colors[k]; else doc.data.colors[k] = v;
+        onUiChange(k);
+      },
+      reset: () => {
+        const o = doc.orig.colors?.[k];
+        doc.data.colors ??= {};
+        if (o === undefined) delete doc.data.colors[k]; else doc.data.colors[k] = o;
+        onUiChange(k);
+      },
+      isMod: () => doc.data.colors?.[k] !== doc.orig.colors?.[k],
+      badge: () => (k in S.eff ? '' : 'default'),
+    }));
+  }
+  if (!groups.size) list.insertAdjacentHTML('beforeend', '<p class="note">No keys match the filter.</p>');
+}
+
+const scopesOf = (rule) => (Array.isArray(rule.scope) ? rule.scope
+  : rule.scope ? String(rule.scope).split(',').map((s) => s.trim()).filter(Boolean) : ['(global settings)']);
+
+function renderSyntaxList(list) {
+  const f = S.filter.toLowerCase();
+  const byDoc = new Map();
+  for (const r of allRules()) {
+    const sc = scopesOf(r.rule);
+    if (!match(f, r.rule.name, sc.join(' '), r.rule.settings?.foreground)) continue;
+    if (!byDoc.has(r.doc.name)) byDoc.set(r.doc.name, []);
+    byDoc.get(r.doc.name).push(r);
+  }
+  for (const [name, rs] of byDoc) {
+    S.open.add(name); // rule groups start open
+    group(list, name, rs.length, rs, ({ doc, i, rule }) => {
+      const origSettings = () => doc.orig.tokenColors?.[i]?.settings;
+      const sc = scopesOf(rule);
+      return colorRow({
+        label: rule.name || sc[0] + (sc.length > 1 ? `  +${sc.length - 1}` : ''),
+        sub: rule.name ? sc.join(', ') : sc.slice(1).join(', '),
+        title: sc.join('\n'),
+        get: () => rule.settings?.foreground,
+        set: (v) => {
+          rule.settings ??= {};
+          if (v === undefined) delete rule.settings.foreground; else rule.settings.foreground = v;
+          onSyntaxChange();
+        },
+        reset: () => { rule.settings = clone(origSettings()) ?? {}; onSyntaxChange(); },
+        isMod: () => JSON.stringify(rule.settings) !== JSON.stringify(origSettings()),
+        fontStyle: {
+          get: () => (rule.settings?.fontStyle || '').split(/\s+/).filter(Boolean),
+          set: (flags) => {
+            rule.settings ??= {};
+            if (flags.length) rule.settings.fontStyle = flags.join(' ');
+            // An explicit "" in the original resets inherited styles; keep it rather than drop the key.
+            else if (origSettings() && 'fontStyle' in origSettings()) rule.settings.fontStyle = '';
+            else delete rule.settings.fontStyle;
+            onSyntaxChange();
+          },
+        },
+      });
+    });
+  }
+  if (!byDoc.size) list.insertAdjacentHTML('beforeend', '<p class="note">No rules match the filter.</p>');
+}
+
+function renderSemanticList(list) {
+  const note = document.createElement('p');
+  note.className = 'note';
+  note.textContent = 'Semantic colors come from language servers (Pylance, C#, TypeScript). The preview cannot run them, so edits here do not show in the preview. They are still exported.';
+  list.append(note);
+  const f = S.filter.toLowerCase();
+  const ents = semanticEntries().filter(({ key, doc }) => match(f, key, JSON.stringify(doc.data.semanticTokenColors[key])));
+  if (!ents.length) { list.insertAdjacentHTML('beforeend', '<p class="note">No semantic token colors.</p>'); return; }
+  const det = document.createElement('div');
+  for (const { key, doc } of ents) {
+    const stc = () => doc.data.semanticTokenColors;
+    det.append(colorRow({
+      label: key,
+      get: () => { const v = stc()[key]; return typeof v === 'string' ? v : v?.foreground; },
+      set: (v) => {
+        const cur = stc()[key];
+        if (cur && typeof cur === 'object') { if (v === undefined) delete cur.foreground; else cur.foreground = v; }
+        else if (v === undefined) delete stc()[key];
+        else stc()[key] = v;
+        onSemanticChange();
+      },
+      reset: () => { stc()[key] = clone(doc.orig.semanticTokenColors?.[key]); onSemanticChange(); },
+      isMod: () => JSON.stringify(stc()[key]) !== JSON.stringify(doc.orig.semanticTokenColors?.[key]),
+    }));
+  }
+  list.append(det);
+}
+
+function renderFontForm(list) {
+  list.innerHTML = `<div class="fontform">
+    <p class="note" style="margin:0">Preview only. A theme cannot set the font family or size: those are user
+      settings (<code>editor.fontFamily</code>, <code>editor.fontSize</code>), so they are not exported.
+      Bold, italic, underline, and strikethrough per token are on the Syntax tab.</p>
+    <label class="fld">Font family <input id="fFam" spellcheck="false"></label>
+    <label class="fld">Font size <input id="fSize" type="number" min="8" max="32" step="1"></label>
+    <label class="fld">Line height <input id="fLh" type="number" min="1" max="2.5" step="0.05"></label>
+  </div>`;
+  const fam = $('#fFam'), size = $('#fSize'), lh = $('#fLh');
+  fam.value = S.font.family; size.value = S.font.size; lh.value = S.font.lh;
+  const upd = () => {
+    S.font.family = fam.value.trim() || "Consolas, 'Courier New', monospace";
+    const s = Number(size.value), l = Number(lh.value);
+    if (s >= 8 && s <= 32) S.font.size = s;
+    if (l >= 1 && l <= 2.5) S.font.lh = l;
+    applyCss(); scheduleEditor();
+  };
+  for (const el of [fam, size, lh]) el.addEventListener('input', upd);
+}
+
+// One editable color: swatch + native picker, hex box, alpha slider, optional font styles, reset.
+function colorRow(o) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `
+    <div class="rtop"><span class="rkey"></span><span class="rbdg" hidden></span><span class="rmod" hidden title="Edited">●</span></div>
+    ${o.sub ? '<div class="rsub"></div>' : ''}
+    <div class="rctl">
+      <label class="chip" title="Pick a color"><span class="c"></span><input type="color"></label>
+      <input class="hex" spellcheck="false" placeholder="none">
+      <input type="range" class="alpha" min="0" max="255" title="Alpha (transparency)">
+      <span class="apct"></span>
+      <span class="fs"></span>
+      <button class="rst" title="Reset to the loaded value">↺</button>
+    </div>`;
+  const q = (s) => row.querySelector(s);
+  q('.rkey').textContent = o.label;
+  q('.rkey').title = o.title || o.label;
+  if (o.sub) { q('.rsub').textContent = o.sub; q('.rsub').title = o.title || o.sub; }
+  const chip = q('.chip'), sw = q('.c'), picker = q('input[type=color]'), hex = q('.hex'),
+    alpha = q('.alpha'), apct = q('.apct'), rst = q('.rst');
+
+  const styleBtns = [];
+  if (o.fontStyle) {
+    for (const [flag, txt, css] of [['bold', 'B', 'font-weight:700'], ['italic', 'I', 'font-style:italic'],
+      ['underline', 'U', 'text-decoration:underline'], ['strikethrough', 'S', 'text-decoration:line-through']]) {
+      const b = document.createElement('button');
+      b.textContent = txt; b.title = flag; b.style.cssText = css;
+      b.onclick = () => {
+        const flags = new Set(o.fontStyle.get());
+        if (flags.has(flag)) flags.delete(flag); else flags.add(flag);
+        o.fontStyle.set(['italic', 'bold', 'underline', 'strikethrough'].filter((x) => flags.has(x)));
+        sync();
+      };
+      q('.fs').append(b); styleBtns.push([flag, b]);
+    }
+  }
+
+  function sync(keepHex = false) {
+    const v = o.get();
+    const p = parseHex(v);
+    chip.classList.toggle('none', !v);
+    sw.style.background = p ? v : '';
+    if (p) { picker.value = p.rgb; alpha.value = p.a; }
+    alpha.disabled = !p;
+    apct.textContent = p ? Math.round((p.a / 255) * 100) + '%' : '';
+    if (!keepHex) { hex.value = v || ''; hex.classList.toggle('bad', !!v && !p); }
+    const b = o.badge?.() || '';
+    q('.rbdg').hidden = !b; q('.rbdg').textContent = b;
+    const mod = o.isMod();
+    q('.rmod').hidden = !mod; rst.disabled = !mod;
+    if (o.fontStyle) { const fl = o.fontStyle.get(); for (const [f, btn] of styleBtns) btn.setAttribute('aria-pressed', fl.includes(f)); }
+  }
+
+  picker.addEventListener('input', () => {
+    const p = parseHex(o.get());
+    o.set(fmtHex(picker.value.toLowerCase(), p ? p.a : 255)); sync();
+  });
+  alpha.addEventListener('input', () => {
+    const p = parseHex(o.get());
+    if (p) { o.set(fmtHex(p.rgb, Number(alpha.value))); sync(); }
+  });
+  hex.addEventListener('input', () => {
+    const t = hex.value.trim();
+    if (!t) { o.set(undefined); sync(true); hex.classList.remove('bad'); return; }
+    const p = parseHex(t);
+    hex.classList.toggle('bad', !p);
+    if (p) { o.set(t.startsWith('#') ? t.toLowerCase() : t); sync(true); }
+  });
+  hex.addEventListener('change', () => sync());
+  rst.addEventListener('click', () => { o.reset(); sync(); });
+  sync();
+  return row;
+}
+
+// ---------------- Change handlers ----------------
+
+function onUiChange(key) {
+  applyCss();
+  // Shiki uses editor.foreground/background as the default token colors.
+  if (key === 'editor.foreground' || key === 'editor.background') scheduleEditor();
+  renderExports();
+}
+function onSyntaxChange() { scheduleEditor(); renderExports(); }
+function onSemanticChange() { renderExports(); }
+
+function refreshAll() {
+  applyCss();
+  renderHeader();
+  renderChrome();
+  renderList();
+  scheduleEditor();
+}
+
+// ---------------- Export ----------------
+
+async function exportDoc(doc) {
+  // Same layout as the repo's generator (2-space indent, trailing newline) to keep git diffs small.
+  const text = JSON.stringify(doc.data, null, 2) + '\n';
+  try {
+    if (window.showSaveFilePicker) {
+      let handle;
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: doc.name,
+          types: [{ description: 'VS Code color theme', accept: { 'application/json': ['.json'] } }],
+        });
+      } catch (e) { if (e.name === 'AbortError') return; throw e; }
+      const w = await handle.createWritable();
+      await w.write(text); await w.close();
+      S.msgs = [['ok', `Saved ${handle.name}.`]];
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = doc.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      S.msgs = [['ok', `Downloaded ${doc.name}.`]];
+    }
+    doc.saved = JSON.stringify(doc.data);
+  } catch (e) {
+    S.msgs = [['err', `Export of ${doc.name} failed: ${e.message}`]];
+  }
+  renderMsgs(); renderExports();
+}
+
+// ---------------- Events ----------------
+
+$('#btnLoad').onclick = $('#btnLoad2').onclick = () => $('#fileIn').click();
+$('#fileIn').addEventListener('change', (e) => { loadFiles([...e.target.files]); e.target.value = ''; });
+$('#selVariant').addEventListener('change', (e) => { S.active = e.target.value; S.msgs = []; refreshAll(); });
+$('#inName').addEventListener('input', (e) => {
+  const d = activeDoc(); if (!d) return;
+  d.data.name = e.target.value; renderExports();
+  const opt = $('#selVariant').selectedOptions[0]; if (opt) opt.textContent = e.target.value || d.name;
+});
+$('#btnResetAll').onclick = () => {
+  const { docs } = chain();
+  if (!confirm(`Reset all edits in ${docs.map((d) => d.name).join(' and ')} to the loaded values?`)) return;
+  for (const d of docs) d.data = clone(d.orig);
+  S.msgs = [['ok', 'All edits reset.']];
+  refreshAll();
+};
+$('#ctabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+let filterTimer;
+$('#inFilter').addEventListener('input', (e) => {
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(() => { S.filter = e.target.value.trim(); renderList(); }, 120);
+});
+for (const id of ['#tabs', '#tree']) {
+  $(id).addEventListener('click', (e) => {
+    const el = e.target.closest('[data-i]');
+    const i = el ? Number(el.dataset.i) : -1;
+    if (i >= 0) { S.sample = i; renderChrome(); scheduleEditor(); }
+  });
+}
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  if (e.dataTransfer?.files?.length) loadFiles([...e.dataTransfer.files]);
+});
+window.addEventListener('beforeunload', (e) => {
+  if ([...S.docs.values()].some(isDirty)) { e.preventDefault(); e.returnValue = ''; }
+});
+
+setTab('ui');
+refreshAll();
+
+// ---------------- Syntax engine ----------------
+
+(async () => {
+  try {
+    const { createHighlighter } = await import(SHIKI_URL);
+    hl = await createHighlighter({ themes: [], langs: [...new Set(SAMPLES.map((s) => s.lang))] });
+    $('#engine').textContent = 'Syntax engine: Shiki 1.22.0';
+  } catch (e) {
+    $('#engine').textContent = 'Syntax engine: not loaded';
+    S.msgs.push(['err', `Could not load Shiki from ${SHIKI_URL} (needs internet): ${e.message}. Code shows as plain text.`]);
+    renderMsgs();
+  }
+  scheduleEditor();
+})();
+</script>
+</body>
+</html>

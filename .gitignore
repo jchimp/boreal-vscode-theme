@@ -1,0 +1,5 @@
+# Source themes used as reference only; not ours to redistribute from this repo.
+reference/
+
+*.vsix
+node_modules/

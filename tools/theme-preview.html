@@ -156,6 +156,36 @@
     background: var(--k-scrollbarSlider_background); }
   .ed-note { position: absolute; left: 12px; bottom: 8px; font: 12px var(--ui-font); opacity: .8; }
 
+  /* Markdown preview. Follows VS Code's markdown.css: a theme reaches the preview only through
+     editor.* and text* keys. Code block syntax colors are VS Code's fixed highlight.js colors. */
+  .main.md { grid-template-rows: 35px 0 minmax(0, 1fr) 220px; }
+  .main.md .crumbs { visibility: hidden; } /* VS Code shows no breadcrumbs for a preview */
+  .editor.md > :not(.mdp) { display: none; }
+  .mdp { display: none; flex: 1; overflow: auto; padding: 0 26px 40px; font: 14px/22px var(--ui-font);
+    color: var(--k-editor_foreground); background: var(--k-editor_background); }
+  .editor.md .mdp { display: block; }
+  .mdp h1, .mdp h2 { margin: 24px 0 16px; padding-bottom: .3em; line-height: 1.2; font-weight: 600;
+    border-bottom: 1px solid var(--k-textSeparator_foreground); }
+  .mdp h1 { font-size: 2em; }
+  .mdp h2 { font-size: 1.5em; }
+  .mdp p, .mdp ul, .mdp table, .mdp pre { margin: 0 0 16px; }
+  .mdp a { color: var(--k-textLink_foreground); text-decoration: none; }
+  .mdp a:hover { color: var(--k-textLink_activeForeground); text-decoration: underline; }
+  .mdp code { font-family: var(--ed-font); font-size: 1em; padding: 1px 3px; border-radius: 4px;
+    color: var(--k-textPreformat_foreground); background: var(--k-textPreformat_background); }
+  .mdp pre { padding: 16px; border-radius: 3px; overflow: auto; background: var(--k-textCodeBlock_background); }
+  .mdp pre code { padding: 0; line-height: 1.357; color: var(--k-editor_foreground); background: none; }
+  .mdp blockquote { margin: 0 7px 16px 5px; padding: 0 16px 0 10px; overflow: hidden;
+    background: var(--k-textBlockQuote_background); border-left: 5px solid var(--k-textBlockQuote_border); }
+  .mdp blockquote p { margin: 16px 0; }
+  .mdp hr { height: 0; margin: 24px 0; border: 0; border-bottom: 1px solid var(--k-textSeparator_foreground); }
+  .mdp table { border-collapse: collapse; }
+  .mdp th { text-align: left; border-bottom: 1px solid var(--k-textSeparator_foreground); }
+  .mdp th, .mdp td { padding: 5px 10px; }
+  .mdp tr + tr > td { border-top: 1px solid var(--k-textSeparator_foreground); }
+  .mdp .hj-str { color: #D69D85; }
+  .mdp .hj-var { color: #BD63C5; }
+
   .findw { position: absolute; top: 0; right: 28px; z-index: 3; display: flex; align-items: center;
     gap: 6px; padding: 5px 8px; font: 13px var(--ui-font); background: var(--k-editorWidget_background);
     color: var(--k-editorWidget_foreground); border: 1px solid var(--k-editorWidget_border);
@@ -353,6 +383,7 @@
             </div>
             <div class="vscroll"><div class="sl"></div></div>
             <div class="ed-note" id="edNote"></div>
+            <div class="mdp" id="mdp"></div>
           </div>
           <div class="panel">
             <div class="ptabs">
@@ -514,6 +545,41 @@ foreach ($editor in $editors) {
     }
 }
 </script>
+<!-- The repo README as VS Code's Markdown preview renders it. One paragraph is a block quote and
+     a rule is added before Credits, so every themeable preview element shows. -->
+<template id="md-preview">
+<h1>JPC Nord</h1>
+<p>Nord UI colors with VS Code Dark+ syntax highlighting (green comments, yellow functions,
+teal types). Works in VS Code and VSCodium.</p>
+<h2>Variants</h2>
+<table>
+<thead><tr><th>Theme</th><th>Editor background</th><th>UI source</th></tr></thead>
+<tbody>
+<tr><td>JPC Nord Aurora</td><td><code>#2e3440</code></td><td>Nord Palette — Nord Aurora</td></tr>
+<tr><td>JPC Nord Aurora Darker</td><td><code>#282d38</code></td><td>Nord Palette — Nord Aurora Darker</td></tr>
+<tr><td>JPC Nord Wave</td><td><code>#212121</code></td><td>Nord Wave</td></tr>
+</tbody>
+</table>
+<blockquote><p>All three variants share one syntax file: <code>themes/jpc-nord-syntax.json</code>. Each variant loads it
+with <code>"include"</code>. To change syntax colors, edit that one file.</p></blockquote>
+<h2>Try it without installing</h2>
+<pre><code>code --extensionDevelopmentPath=<span class="hj-str">"<span class="hj-var">$PWD</span>"</span>
+codium --extensionDevelopmentPath=<span class="hj-str">"<span class="hj-var">$PWD</span>"</span></code></pre>
+<p>Then pick a theme: <code>Ctrl+K Ctrl+T</code>.</p>
+<h2>Package and install</h2>
+<pre><code>npx @vscode/vsce package
+code --install-extension jpc-nord-0.1.0.vsix
+codium --install-extension jpc-nord-0.1.0.vsix</code></pre>
+<hr>
+<h2>Credits</h2>
+<ul>
+<li>UI colors for Aurora and Aurora Darker: <a href="#">Nord Palette</a> by AvetisDN (MIT).</li>
+<li>UI colors for Wave: <a href="#">Nord Wave</a> by Dimitrios Lytras.</li>
+<li>Syntax colors: Dark+ and Dark (Visual Studio) from <a href="#">VS Code</a> by Microsoft (MIT).</li>
+<li>Palette: <a href="#">Nord</a> by Arctic Ice Studio (MIT).</li>
+</ul>
+</template>
+
 <script type="text/plain" id="code-sh">
 #!/usr/bin/env bash
 # Back up theme files to a dated folder.
@@ -646,6 +712,10 @@ const DEFAULTS = {
   'statusBar.background': '#007ACC', 'statusBar.foreground': '#FFFFFF', 'statusBar.border': '#00000000',
   'statusBarItem.remoteBackground': '#16825D', 'statusBarItem.remoteForeground': '#FFFFFF',
   'statusBarItem.hoverBackground': '#FFFFFF1F',
+  'textLink.foreground': '#3794FF', 'textLink.activeForeground': '#3794FF',
+  'textPreformat.foreground': '#D7BA7D', 'textPreformat.background': '#FFFFFF1A',
+  'textCodeBlock.background': '#0A0A0A66', 'textBlockQuote.background': '#222222',
+  'textBlockQuote.border': '#007ACC80', 'textSeparator.foreground': '#FFFFFF2E',
 };
 
 // Decorations are located by text so the samples can change without fixing column numbers.
@@ -676,8 +746,13 @@ const SAMPLES = [
   { id: 'sh', file: 'backup.sh', lang: 'shellscript', label: 'Shell Script', dir: 'scripts', tab: 4, crumbs: [],
     cursor: { line: '(( count++ ))', text: 'count++' },
     sel: { line: 'for file in', text: 'file' }, find: 'DRY_RUN' },
+  // A Markdown preview, not a code sample: static HTML, no syntax engine.
+  { id: 'md', file: 'README.md', title: 'Preview README.md', md: true },
 ];
-for (const s of SAMPLES) s.code = $('#code-' + s.id).textContent.replace(/^\r?\n/, '').replace(/\s+$/, '');
+for (const s of SAMPLES) {
+  if (!s.md) s.code = $('#code-' + s.id).textContent.replace(/^\r?\n/, '').replace(/\s+$/, '');
+}
+$('#mdp').append($('#md-preview').content.cloneNode(true));
 
 const TREE = [
   { d: 0, dir: 'src', git: 'M' }, { d: 1, file: 'main.py', git: 'M' }, { d: 1, file: 'Program.cs' },
@@ -842,21 +917,25 @@ function renderChrome() {
   }).join('');
 
   $('#tabs').innerHTML = SAMPLES.map((s, i) =>
-    `<div class="tab${i === S.sample ? ' on' : ''}" data-i="${i}"><span>${esc(s.file)}</span><span class="x">✕</span></div>`).join('');
+    `<div class="tab${i === S.sample ? ' on' : ''}" data-i="${i}"><span>${esc(s.title || s.file)}</span><span class="x">✕</span></div>`).join('');
 
-  const parts = ['jpc-nord', sm.dir, sm.file, ...sm.crumbs];
+  $('#editor').classList.toggle('md', !!sm.md);
+  $('.main').classList.toggle('md', !!sm.md);
+  const parts = sm.md ? [] : ['jpc-nord', sm.dir, sm.file, ...sm.crumbs];
   $('#crumbs').innerHTML = parts.map((p, i) =>
     `<span class="${i === parts.length - 1 ? 'last' : ''}">${esc(p)}</span>`).join('<span class="sep">›</span>');
 
   const nErr = sm.err ? 1 : 0, nWarn = sm.warn ? 1 : 0;
   $('#probCnt').textContent = nErr + nWarn;
-  const cur = locate(sm.code.split('\n'), sm.cursor);
+  const cur = sm.md ? null : locate(sm.code.split('\n'), sm.cursor);
   const pos = cur ? `Ln ${cur.line + 1}, Col ${cur.col + sm.cursor.text.length + 1}` : '';
+  // A preview has no cursor, indentation, or language, so VS Code hides those items.
+  const fileItems = sm.md ? '' :
+    `<span class="si">${pos}</span><span class="si">Spaces: ${sm.tab}</span><span class="si">UTF-8</span>` +
+    `<span class="si">CRLF</span><span class="si">{ } ${esc(sm.label)}</span>`;
   $('#statusbar').innerHTML =
     `<span class="si remote">⇋ WSL: Ubuntu</span><span class="si">⎇ main*</span><span class="si">⟳</span>` +
-    `<span class="si">⊗ ${nErr} ⚠ ${nWarn}</span><span class="sb-gap"></span>` +
-    `<span class="si">${pos}</span><span class="si">Spaces: ${sm.tab}</span><span class="si">UTF-8</span>` +
-    `<span class="si">CRLF</span><span class="si">{ } ${esc(sm.label)}</span><span class="si">🔔</span>`;
+    `<span class="si">⊗ ${nErr} ⚠ ${nWarn}</span><span class="sb-gap"></span>${fileItems}<span class="si">🔔</span>`;
 
   const blocks = (from) => Array.from({ length: 8 }, (_, i) => `<span class="t${from + i}">███</span>`).join(' ');
   const P = '<span>PS C:\\src\\jpc-nord&gt;</span>';
@@ -909,6 +988,7 @@ const BR_OPEN = '([{', BR_CLOSE = ')]}';
 async function renderOnce() {
   if (!S.active) return;
   const sm = SAMPLES[S.sample];
+  if (sm.md) { insRefresh(); return; } // static HTML, colored by CSS alone
   const lines = sm.code.split('\n');
   let tok;
   if (hl) {
@@ -1382,6 +1462,10 @@ async function exportDoc(doc) {
 // Keys are read from this page's stylesheet, so there is no second key map to keep in sync
 // with the CSS. Most specific selectors first: the first match names the part.
 const AREAS = [
+  ['.mdp pre code', 'Code block text (syntax colors are fixed by VS Code)'], ['.mdp pre', 'Code block'],
+  ['.mdp code', 'Inline code'], ['.mdp a', 'Link'], ['.mdp blockquote', 'Block quote'],
+  ['.mdp hr', 'Horizontal rule'], ['.mdp h1', 'Heading 1'], ['.mdp h2', 'Heading 2'],
+  ['.mdp th', 'Table header cell'], ['.mdp td', 'Table cell'], ['.mdp', 'Markdown preview'],
   ['.ab .bdg', 'Activity bar badge'], ['.ab', 'Activity bar item'], ['.activitybar', 'Activity bar'],
   ['.sb-title', 'Side bar title'], ['.sb-head', 'Side bar section header'], ['.tr .ig', 'Tree indent guide'],
   ['.fi', 'File icon'], ['.tr.sel', 'Explorer row (selected)'], ['.tr', 'Explorer row'],
@@ -1411,12 +1495,13 @@ function inspectRules() {
     for (const r of rules) {
       if (!(r instanceof CSSStyleRule)) continue;
       // cssText, not per-property reads: a shorthand with var() leaves its longhands empty.
+      // Declarations without a key are kept: they override a keyed one (pre code { background: none }).
       const decls = [];
       for (const d of r.style.cssText.split(';')) {
         const i = d.indexOf(':');
         if (i < 0) continue;
         const keys = [...d.slice(i + 1).matchAll(/var\(--k-(\w+)/g)].map((m) => m[1].replace(/_/g, '.'));
-        if (keys.length) decls.push({ prop: d.slice(0, i).trim(), keys });
+        decls.push({ prop: d.slice(0, i).trim(), keys });
       }
       if (!decls.length) continue;
       for (const part of r.selectorText.split(',')) {
@@ -1441,7 +1526,7 @@ function entriesFor(el) {
   }
   const rank = (e) => STATE_ORDER.indexOf(e.state) * 10 +
     (PROP_ORDER.includes(e.prop) ? PROP_ORDER.indexOf(e.prop) : PROP_ORDER.length);
-  return [...by.values()].sort((a, b) => rank(a) - rank(b));
+  return [...by.values()].filter((e) => e.keys.length).sort((a, b) => rank(a) - rank(b));
 }
 
 // Nearest ancestor value for a property el does not set itself.
@@ -1581,7 +1666,8 @@ $('#insTip').addEventListener('click', (e) => {
   else if (b?.dataset.rule) jumpTo('syntax', b.dataset.rule, false);
 });
 $('#stage').addEventListener('click', (e) => { if (ins.pinned && !e.target.closest('#win')) { insHide(); insMode(); } });
-$('#stage').addEventListener('scroll', () => { insHide(); insMode(); });
+// Capture phase: scroll does not bubble, and the Markdown preview scrolls on its own.
+$('#stage').addEventListener('scroll', () => { insHide(); insMode(); }, true);
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ins.pinned) {
     insHide();

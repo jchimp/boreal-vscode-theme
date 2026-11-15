@@ -35,6 +35,11 @@ unexported edits.
 - **Keys marked "default"** are not set in the theme. The page shows an approximate VS Code
   default for them, from memory of VS Code's color registry. VS Code is the source of truth.
   If you edit one, it is added to the UI file.
+- **Markdown preview.** The **Preview README.md** tab shows how VS Code's Markdown preview
+  looks. A theme reaches the preview only through `editor.background`, `editor.foreground`, and
+  the `text*` keys (`textLink.*`, `textPreformat.*`, `textCodeBlock.background`,
+  `textBlockQuote.*`, `textSeparator.foreground`). Headings use the editor text color. Syntax
+  colors in code blocks are fixed by VS Code, not by `tokenColors`, so they cannot be edited.
 - **Fonts are preview only.** A theme cannot set the font family or size, so the **Font** tab
   is not exported. Bold, italic, underline, and strikethrough per token are on the **Syntax** tab.
 - **Renamed files.** If you save the syntax file under a new name, change `"include"` in the

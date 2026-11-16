@@ -1,6 +1,6 @@
 {
   "$schema": "vscode://schemas/color-theme",
-  "name": "JPC Nord Syntax (Dark+)",
+  "name": "Boreal Syntax (Dark+)",
   "semanticHighlighting": true,
   "semanticTokenColors": {
     "newOperator": "#C586C0",

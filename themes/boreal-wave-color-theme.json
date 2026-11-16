@@ -1,8 +1,8 @@
 {
   "$schema": "vscode://schemas/color-theme",
-  "name": "JPC Nord Wave",
+  "name": "Boreal Wave",
   "type": "dark",
-  "include": "./jpc-nord-syntax.json",
+  "include": "./boreal-syntax.json",
   "colors": {
     "activityBar.background": "#212121",
     "activityBar.border": "#21212160",

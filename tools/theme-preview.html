@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JPC Nord Theme Preview</title>
+<title>Boreal Theme Preview</title>
 <style>
   :root {
     --ctl-bg: #17181b;
@@ -335,7 +335,7 @@
     <div id="empty">
       <div class="card">
         <h1>Load a theme</h1>
-        <p>Select the variant file and <code>jpc-nord-syntax.json</code> together (Ctrl+click), or drop
+        <p>Select the variant file and <code>boreal-syntax.json</code> together (Ctrl+click), or drop
           them here. You can load all three variants at once and switch between them.</p>
         <button class="btn primary" id="btnLoad2">Load theme files…</button>
       </div>
@@ -361,7 +361,7 @@
         </nav>
         <section class="sidebar">
           <div class="sb-title">EXPLORER</div>
-          <div class="sb-head"><span class="tw"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>JPC-NORD</div>
+          <div class="sb-head"><span class="tw"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>BOREAL</div>
           <div class="tree" id="tree"></div>
           <div class="sb-head"><span class="tw"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>OUTLINE</div>
           <div class="sb-head"><span class="tw"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>TIMELINE</div>
@@ -548,19 +548,19 @@ foreach ($editor in $editors) {
 <!-- The repo README as VS Code's Markdown preview renders it. One paragraph is a block quote and
      a rule is added before Credits, so every themeable preview element shows. -->
 <template id="md-preview">
-<h1>JPC Nord</h1>
+<h1>Boreal</h1>
 <p>Nord UI colors with VS Code Dark+ syntax highlighting (green comments, yellow functions,
 teal types). Works in VS Code and VSCodium.</p>
 <h2>Variants</h2>
 <table>
 <thead><tr><th>Theme</th><th>Editor background</th><th>UI source</th></tr></thead>
 <tbody>
-<tr><td>JPC Nord Aurora</td><td><code>#272a30</code></td><td>Nord Palette — Nord Aurora</td></tr>
-<tr><td>JPC Nord Aurora Darker</td><td><code>#252932</code></td><td>Nord Palette — Nord Aurora Darker</td></tr>
-<tr><td>JPC Nord Wave</td><td><code>#212121</code></td><td>Nord Wave</td></tr>
+<tr><td>Boreal</td><td><code>#272a30</code></td><td>Nord Palette — Nord Aurora</td></tr>
+<tr><td>Boreal Darker</td><td><code>#252932</code></td><td>Nord Palette — Nord Aurora Darker</td></tr>
+<tr><td>Boreal Wave</td><td><code>#212121</code></td><td>Nord Wave</td></tr>
 </tbody>
 </table>
-<blockquote><p>All three variants share one syntax file: <code>themes/jpc-nord-syntax.json</code>. Each variant loads it
+<blockquote><p>All three variants share one syntax file: <code>themes/boreal-syntax.json</code>. Each variant loads it
 with <code>"include"</code>. To change syntax colors, edit that one file.</p></blockquote>
 <h2>Try it without installing</h2>
 <pre><code>code --extensionDevelopmentPath=<span class="hj-str">"<span class="hj-var">$PWD</span>"</span>
@@ -568,13 +568,13 @@ codium --extensionDevelopmentPath=<span class="hj-str">"<span class="hj-var">$PW
 <p>Then pick a theme: <code>Ctrl+K Ctrl+T</code>.</p>
 <h2>Package and install</h2>
 <pre><code>npx @vscode/vsce package
-code --install-extension jpc-nord-0.1.0.vsix
-codium --install-extension jpc-nord-0.1.0.vsix</code></pre>
+code --install-extension boreal-0.1.0.vsix
+codium --install-extension boreal-0.1.0.vsix</code></pre>
 <hr>
 <h2>Credits</h2>
 <ul>
-<li>UI colors for Aurora and Aurora Darker: <a href="#">Nord Palette</a> by AvetisDN (MIT).</li>
-<li>UI colors for Wave: <a href="#">Nord Wave</a> by Dimitrios Lytras.</li>
+<li>UI colors for Boreal and Boreal Darker: <a href="#">Nord Palette</a> by AvetisDN (MIT).</li>
+<li>UI colors for Boreal Wave: <a href="#">Nord Wave</a> by Dimitrios Lytras.</li>
 <li>Syntax colors: Dark+ and Dark (Visual Studio) from <a href="#">VS Code</a> by Microsoft (MIT).</li>
 <li>Palette: <a href="#">Nord</a> by Arctic Ice Studio (MIT).</li>
 </ul>
@@ -586,7 +586,7 @@ codium --install-extension jpc-nord-0.1.0.vsix</code></pre>
 set -euo pipefail
 
 SRC_DIR="${1:-./themes}"
-DEST_ROOT="${HOME}/backups/jpc-nord"
+DEST_ROOT="${HOME}/backups/boreal"
 DRY_RUN=false
 
 usage() {
@@ -902,7 +902,7 @@ const CHEV_R = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
 
 function renderChrome() {
   const sm = SAMPLES[S.sample];
-  $('#wTitle').textContent = `${sm.file} - jpc-nord - Visual Studio Code`;
+  $('#wTitle').textContent = `${sm.file} - boreal - Visual Studio Code`;
 
   $('#tree').innerHTML = TREE.map((n) => {
     const pad = 8 + n.d * 8;
@@ -921,7 +921,7 @@ function renderChrome() {
 
   $('#editor').classList.toggle('md', !!sm.md);
   $('.main').classList.toggle('md', !!sm.md);
-  const parts = sm.md ? [] : ['jpc-nord', sm.dir, sm.file, ...sm.crumbs];
+  const parts = sm.md ? [] : ['boreal', sm.dir, sm.file, ...sm.crumbs];
   $('#crumbs').innerHTML = parts.map((p, i) =>
     `<span class="${i === parts.length - 1 ? 'last' : ''}">${esc(p)}</span>`).join('<span class="sep">›</span>');
 
@@ -938,7 +938,7 @@ function renderChrome() {
     `<span class="si">⊗ ${nErr} ⚠ ${nWarn}</span><span class="sb-gap"></span>${fileItems}<span class="si">🔔</span>`;
 
   const blocks = (from) => Array.from({ length: 8 }, (_, i) => `<span class="t${from + i}">███</span>`).join(' ');
-  const P = '<span>PS C:\\src\\jpc-nord&gt;</span>';
+  const P = '<span>PS C:\\src\\boreal&gt;</span>';
   $('#term').innerHTML = [
     `${P} git status --short`,
     ` <span class="t1">M</span> src/main.py`,

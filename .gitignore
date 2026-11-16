@@ -3,3 +3,4 @@ reference/
 
 *.vsix
 node_modules/
+release/

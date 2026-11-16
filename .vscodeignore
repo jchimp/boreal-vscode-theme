@@ -1,4 +1,11 @@
-reference/**
 .git/**
+.github/**
+.vscode/**
+reference/**
+release/**
+scripts/**
+tools/**
+NAMES.md
 .gitignore
-*.vsix
+.vscodeignore
+**/*.vsix

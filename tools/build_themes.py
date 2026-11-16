@@ -1,4 +1,4 @@
-"""Generate JPC Nord theme files: Nord UI colors + VS Code Dark+ syntax.
+"""Generate Boreal theme files: Nord UI colors + VS Code Dark+ syntax.
 
 Overwrites everything in themes/, including hand edits. Use --dry-run first.
 """
@@ -53,7 +53,7 @@ def main(root: Path) -> None:
     semantic = {**dark_vs.get("semanticTokenColors", {}), **dark_plus.get("semanticTokenColors", {})}
     syntax = {
         "$schema": "vscode://schemas/color-theme",
-        "name": "JPC Nord Syntax (Dark+)",
+        "name": "Boreal Syntax (Dark+)",
         "semanticHighlighting": True,
         "semanticTokenColors": semantic,
         "tokenColors": dark_vs["tokenColors"] + dark_plus["tokenColors"],
@@ -62,19 +62,19 @@ def main(root: Path) -> None:
     out = root / "themes"
     if not DRY_RUN:
         out.mkdir(exist_ok=True)
-    write(out / "jpc-nord-syntax.json", syntax)
+    write(out / "boreal-syntax.json", syntax)
 
     variants = {
-        "jpc-nord-aurora-color-theme.json": (
-            "JPC Nord Aurora",
+        "boreal-color-theme.json": (
+            "Boreal",
             ref / "avetis.nord-palette-0.1.0" / "themes" / "nord-aurora.json",
         ),
-        "jpc-nord-aurora-darker-color-theme.json": (
-            "JPC Nord Aurora Darker",
+        "boreal-darker-color-theme.json": (
+            "Boreal Darker",
             ref / "avetis.nord-palette-0.1.0" / "themes" / "nord-darker.json",
         ),
-        "jpc-nord-wave-color-theme.json": (
-            "JPC Nord Wave",
+        "boreal-wave-color-theme.json": (
+            "Boreal Wave",
             ref / "dnlytras.nord-wave-0.3.5" / "themes" / "Nord Wave-color-theme.json",
         ),
     }
@@ -84,7 +84,7 @@ def main(root: Path) -> None:
             "$schema": "vscode://schemas/color-theme",
             "name": name,
             "type": "dark",
-            "include": "./jpc-nord-syntax.json",
+            "include": "./boreal-syntax.json",
             "colors": load(src)["colors"],
         }
         write(out / filename, theme)

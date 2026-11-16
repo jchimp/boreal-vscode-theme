@@ -1,9 +1,9 @@
 {
-  "name": "jpc-nord",
-  "displayName": "JPC Nord",
+  "name": "boreal",
+  "displayName": "Boreal",
   "description": "Nord UI colors paired with VS Code Dark+ syntax highlighting.",
   "version": "0.1.0",
-  "publisher": "jeremychampion",
+  "publisher": "jchimp",
   "author": {
     "name": "Jeremy Champion"
   },
@@ -23,19 +23,19 @@
   "contributes": {
     "themes": [
       {
-        "label": "JPC Nord Aurora",
+        "label": "Boreal",
         "uiTheme": "vs-dark",
-        "path": "./themes/jpc-nord-aurora-color-theme.json"
+        "path": "./themes/boreal-color-theme.json"
       },
       {
-        "label": "JPC Nord Aurora Darker",
+        "label": "Boreal Darker",
         "uiTheme": "vs-dark",
-        "path": "./themes/jpc-nord-aurora-darker-color-theme.json"
+        "path": "./themes/boreal-darker-color-theme.json"
       },
       {
-        "label": "JPC Nord Wave",
+        "label": "Boreal Wave",
         "uiTheme": "vs-dark",
-        "path": "./themes/jpc-nord-wave-color-theme.json"
+        "path": "./themes/boreal-wave-color-theme.json"
       }
     ]
   }

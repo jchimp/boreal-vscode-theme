@@ -11,7 +11,7 @@ with a side panel to edit every color.
 ### Use
 
 1. Open `tools/theme-preview.html` in Edge or Chrome (double-click the file).
-2. Click **Load theme files…** and select a variant file and `jpc-nord-syntax.json` together
+2. Click **Load theme files…** and select a variant file and `boreal-syntax.json` together
    (Ctrl+click). You can also drag the files onto the page. Load all three variants to switch
    between them with **Variant**.
 3. Edit colors on the **UI colors**, **Syntax**, and **Semantic** tabs. Click a tab or a file in
@@ -52,7 +52,7 @@ unexported edits.
 Generates the theme files in `themes/` from the source themes in `reference/`.
 
 **Warning:** The script overwrites every file in `themes/`. Any hand edits to those files,
-including color changes in `jpc-nord-syntax.json`, are lost. Commit or back up your edits first,
+including color changes in `boreal-syntax.json`, are lost. Commit or back up your edits first,
 and run with `--dry-run` before a real run.
 
 ### When to use it
@@ -93,9 +93,9 @@ python tools/build_themes.py --root /path/to/repo
 
 ### What it does
 
-1. Merges the `dark_vs.json` and `dark_plus.json` token rules into `themes/jpc-nord-syntax.json`.
+1. Merges the `dark_vs.json` and `dark_plus.json` token rules into `themes/boreal-syntax.json`.
    The `dark_vs` rules come first and the Dark+ rules after them, so Dark+ wins.
    This is the same order VS Code uses when Dark+ includes `dark_vs`.
 2. For each variant, it copies only the `colors` block (the UI colors) from the source theme.
    It drops the source theme's own syntax colors, because they would override Dark+.
-3. Each variant file loads the syntax file with `"include": "./jpc-nord-syntax.json"`.
+3. Each variant file loads the syntax file with `"include": "./boreal-syntax.json"`.

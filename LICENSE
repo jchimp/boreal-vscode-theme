@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Jeremy Champion
+Copyright (c) 2026 Jeremy Champion (jchimp.tech)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -26,19 +26,19 @@ Third-party notices
 This theme contains color values derived from the following works:
 
 1. Nord Palette (https://github.com/AvetisDN/nord-palette)
-   Used for: UI colors of "JPC Nord Aurora" and "JPC Nord Aurora Darker".
+   Used for: UI colors of "Boreal" and "Boreal Darker".
    License: MIT. The license file shipped with that extension reads
    "Copyright (c) 2021 Primer".
 
 2. Nord Wave (https://github.com/DimitrisNL/nord-wave)
    Copyright (c) Dimitrios Lytras
-   Used for: UI colors of "JPC Nord Wave".
+   Used for: UI colors of "Boreal Wave".
    The packaged extension did not include a license file.
 
 3. Visual Studio Code theme-defaults (Dark+ and Dark (Visual Studio))
    (https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults)
    Copyright (c) Microsoft Corporation
-   Used for: all syntax token colors (themes/jpc-nord-syntax.json).
+   Used for: all syntax token colors (themes/boreal-syntax.json).
    License: MIT.
 
 4. Nord (https://www.nordtheme.com)

@@ -7,8 +7,8 @@ teal types). Works in VS Code and VSCodium.
 
 | Theme | Editor background | UI source |
 |---|---|---|
-| JPC Nord Aurora | `#2e3440` | Nord Palette — Nord Aurora |
-| JPC Nord Aurora Darker | `#282d38` | Nord Palette — Nord Aurora Darker |
+| JPC Nord Aurora | `#272a30` | Nord Palette — Nord Aurora |
+| JPC Nord Aurora Darker | `#252932` | Nord Palette — Nord Aurora Darker |
 | JPC Nord Wave | `#212121` | Nord Wave |
 
 All three variants share one syntax file: `themes/jpc-nord-syntax.json`. Each variant loads it

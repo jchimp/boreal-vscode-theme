@@ -1,5 +1,5 @@
 # Docs
-docs/private/
+docs/private/**
 *.local.md
 
 # Source themes used as reference only; not ours to redistribute from this repo.

@@ -1,7 +1,9 @@
 # Boreal
 
 A dark theme for VS Code and VSCodium. The UI uses cool Nord blue-greys. The code uses the  
-familiar Dark+ syntax colors: green comments, yellow functions, teal types. You can find a matching theme for Orca here ([jchimp/boreal-orca-theme](https://github.com/jchimp/boreal-orca-theme))
+familiar Dark+ syntax colors: green comments, yellow functions, teal types. 
+
+You can find a matching theme for **Orca** ([jchimp/boreal-orca-theme](https://github.com/jchimp/boreal-orca-theme))
 
 ![Boreal theme in VS Code](images/boreal.png)
 

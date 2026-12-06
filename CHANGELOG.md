@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- README for a public repo, with screenshots of the three variants.
+- `package.json` has a `repository` field, so vsce no longer asks about it.
+
 ## 0.1.0 (2026-11-15)
 
 - First release.

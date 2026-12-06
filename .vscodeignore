@@ -5,6 +5,7 @@ reference/**
 release/**
 scripts/**
 tools/**
+images/**
 NAMES.md
 .gitignore
 .vscodeignore

@@ -1,35 +1,71 @@
 # Boreal
 
-Nord UI colors with VS Code Dark+ syntax highlighting (green comments, yellow functions,
-teal types). Works in VS Code and VSCodium.
+A dark theme for VS Code and VSCodium. The UI uses cool Nord blue-greys. The code uses the
+familiar Dark+ syntax colors: green comments, yellow functions, teal types.
+
+![Boreal theme in VS Code](images/boreal.png)
 
 ## Variants
 
-| Theme | Editor background | UI source |
+Three variants share the same syntax colors. Only the UI colors change.
+
+| Theme | Editor background | UI colors from |
 |---|---|---|
-| Boreal | `#272a30` | Nord Palette — Nord Aurora |
-| Boreal Darker | `#252932` | Nord Palette — Nord Aurora Darker |
-| Boreal Wave | `#212121` | Nord Wave |
+| Boreal | `#272a30` | [Nord Palette](https://github.com/AvetisDN/nord-palette) (Nord Aurora) |
+| Boreal Darker | `#252932` | [Nord Palette](https://github.com/AvetisDN/nord-palette) (Nord Aurora Darker) |
+| Boreal Wave | `#212121` | [Nord Wave](https://github.com/DimitrisNL/nord-wave) |
 
-All three variants share one syntax file: `themes/boreal-syntax.json`. Each variant loads it
-with `"include"`. To change syntax colors, edit that one file.
+### Boreal Darker
 
-## Try it without installing
+![Boreal Darker theme in VS Code](images/boreal-darker.png)
+
+### Boreal Wave
+
+![Boreal Wave theme in VS Code](images/boreal-wave.png)
+
+## Install
+
+Boreal is not on the VS Code Marketplace or Open VSX. Install it from a GitHub release.
+
+1. Download `boreal-<version>.vsix` from the
+   [latest release](https://github.com/jchimp/jchimp.boreal/releases/latest).
+2. Install it:
+
+   ```bash
+   code --install-extension boreal-0.1.0.vsix
+   codium --install-extension boreal-0.1.0.vsix
+   ```
+
+   Or, in the editor: Extensions view, `...` menu, **Install from VSIX...**.
+3. Select the theme: `Ctrl+K Ctrl+T` (`Cmd+K Cmd+T` on macOS), then pick **Boreal**,
+   **Boreal Darker** or **Boreal Wave**.
+
+Each release also has a `.sha256` file. To check the download, compare its hash with the output
+of `sha256sum boreal-0.1.0.vsix` (Linux, macOS: `shasum -a 256`) or
+`Get-FileHash boreal-0.1.0.vsix` (PowerShell).
+
+## Build from source
 
 ```bash
+git clone https://github.com/jchimp/jchimp.boreal.git
+cd jchimp.boreal
+
+# Try it without installing: opens a new window with the themes loaded.
 code --extensionDevelopmentPath="$PWD"
-codium --extensionDevelopmentPath="$PWD"
-```
 
-Then pick a theme: `Ctrl+K Ctrl+T`.
-
-## Package and install
-
-```bash
+# Package and install.
 npx @vscode/vsce package
 code --install-extension boreal-0.1.0.vsix
-codium --install-extension boreal-0.1.0.vsix
 ```
+
+## Change the colors
+
+- **Syntax colors** are in one file, [themes/boreal-syntax.json](themes/boreal-syntax.json).
+  Each variant loads it with `"include"`, so one edit changes all three.
+- **UI colors** are in the variant files in [themes/](themes/).
+- [tools/theme-preview.html](tools/theme-preview.html) is a browser page that shows a mock
+  VS Code window. You can load a variant, edit its colors and export the result. See
+  [tools/README.md](tools/README.md).
 
 ## Credits
 
@@ -40,3 +76,7 @@ codium --install-extension boreal-0.1.0.vsix
   [VS Code](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults)
   by Microsoft (MIT).
 - Palette: [Nord](https://www.nordtheme.com) by Arctic Ice Studio (MIT).
+
+## License
+
+[MIT](LICENSE)

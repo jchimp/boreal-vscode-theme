@@ -161,7 +161,8 @@ $ChangelogFile = 'CHANGELOG.md'
 #   '--skip-license'      ship without a LICENSE file (preflight then allows it)
 #   '--githubBranch', 'main'   base for relative links in README.md
 # Empty for Boreal: it has no dependencies, so preflight adds
-# --no-dependencies on its own, and README.md has only absolute links.
+# --no-dependencies on its own. README.md links images by relative path; vsce
+# rewrites them from the repository field to raw URLs on HEAD.
 $VsceArgs = @()
 
 # Ignored in artifacts mode: the .vsix is the only asset. Listed so the config

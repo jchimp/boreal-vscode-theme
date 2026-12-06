@@ -161,7 +161,8 @@ $ChangelogFile = 'CHANGELOG.md'
 #   '--skip-license'      ship without a LICENSE file (preflight then allows it)
 #   '--githubBranch', 'main'   base for relative links in README.md
 # Empty for Boreal: it has no dependencies, so preflight adds
-# --no-dependencies on its own, and README.md has only absolute links.
+# --no-dependencies on its own. README.md links images by relative path; vsce
+# rewrites them from the repository field to raw URLs on HEAD.
 $VsceArgs = @()
 
 # Ignored in artifacts mode: the .vsix is the only asset. Listed so the config
@@ -822,7 +823,10 @@ function New-ChecksumSidecar {
 
     $name = Split-Path -Leaf $FilePath
     $hash = (Get-FileHash -LiteralPath $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()
-    Set-Content -LiteralPath "$FilePath.sha256" -Value "$hash  $name" -Encoding ASCII
+    # LF, not Set-Content's CRLF: sha256sum -c reads the CR as part of the filename.
+    # Full path because .NET resolves relative paths from the process directory.
+    $sidecar = "$((Get-Item -LiteralPath $FilePath).FullName).sha256"
+    [System.IO.File]::WriteAllText($sidecar, "$hash  $name`n", [System.Text.Encoding]::ASCII)
 
     $sizeMb = [math]::Round((Get-Item -LiteralPath $FilePath).Length / 1MB, 2)
     Write-Note "$name  ($sizeMb MB)"

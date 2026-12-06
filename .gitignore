@@ -1,5 +1,15 @@
+# Docs
+docs/private/**
+*.local.md
+
 # Source themes used as reference only; not ours to redistribute from this repo.
 reference/
+
+# Secrets
+*.env
+*.crt
+*.key
+*.pem
 
 *.vsix
 node_modules/

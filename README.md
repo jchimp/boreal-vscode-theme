@@ -28,7 +28,7 @@ Three variants share the same syntax colors. Only the UI colors change.
 Boreal is not on the VS Code Marketplace or Open VSX. Install it from a GitHub release.
 
 1. Download `boreal-<version>.vsix` from the
-   [latest release](https://github.com/jchimp/jchimp.boreal/releases/latest).
+   [latest release](https://github.com/jchimp/boreal-vscode-theme/releases/latest).
 2. Install it:
 
    ```bash
@@ -47,8 +47,8 @@ of `sha256sum boreal-0.1.0.vsix` (Linux, macOS: `shasum -a 256`) or
 ## Build from source
 
 ```bash
-git clone https://github.com/jchimp/jchimp.boreal.git
-cd jchimp.boreal
+git clone https://github.com/jchimp/boreal-vscode-theme.git
+cd boreal-vscode-theme
 
 # Try it without installing: opens a new window with the themes loaded.
 code --extensionDevelopmentPath="$PWD"
